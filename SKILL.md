@@ -56,10 +56,19 @@ It is worth offering because of what it fixes, which is not convenience:
   and the entries turn green in their list, so progress is legible without
   anyone asking for it.
 
+**Write `cutPath` on the project whenever you render a cut**, as the absolute
+path of the file you produced. A browser cannot open a path on its own, and a
+long-form preview is far past the 32MB upload ceiling, so the cut stays on
+disk and the user picks it. Printing the exact path above the picker is the
+difference between one click and a hunt through folders:
+
+    {"op":"update","path":"projects/<id>","data":{"cutPath":"/abs/path.mp4"}}
+
 Two things to say plainly when you offer it, because both will otherwise be
 discovered at a bad moment. It cannot start a run: every button assembles a
-prompt for a human to paste. And it does not store the video, only the notes,
-so the file is picked again each visit.
+prompt for a human to paste. And it holds the notes, not the video: a cut
+under 32MB can be attached, and on Chromium the page remembers the file handle
+so reopening takes one click, but the file itself never leaves the machine.
 
 ## Every correction goes in learnings.md
 

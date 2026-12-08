@@ -92,8 +92,11 @@ an edit by dropping in the takes and writing a brief, then watch the cut and
 press `C` to pin a note to the exact frame. Notes come back to the skill as
 data rather than as retyped timestamps, and each turns green as it is fixed.
 
-It is optional, and it cannot start a run: the buttons assemble a prompt for
-you to paste. See [review-app/README.md](review-app/README.md).
+The cut stays on your disk: the skill writes the file's path onto the edit so
+the desk tells you exactly which file to open, and on Chromium it remembers
+the handle so reopening is one click. It is optional, and it cannot start a
+run: the buttons assemble a prompt for you to paste.
+See [review-app/README.md](review-app/README.md).
 
 ## Learnings
 

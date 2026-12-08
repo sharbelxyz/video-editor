@@ -165,7 +165,8 @@ const ROLES=[["camera","Camera take"],["screen","Screen share"],["broll","B-roll
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,
   c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-let db=null, projects=[], notes=[], cur=null, kind="cut", pendingT=0, FPS=50;
+let db=null, assets=null, projects=[], notes=[], cur=null, kind="cut", pendingT=0, FPS=50;
+const ASSET_CAP = 32*1024*1024;   // the upload ceiling
 let draftFiles=[];
 const v=document.createElement("video"); v.playsInline=true;
 
@@ -360,16 +361,20 @@ function viewProject(){
   b.innerHTML=`<div id="work">
       <div id="vcol">
         <div id="stage"><div id="vdrop">
-          <div class="head" style="font-size:20px">DROP THE CUT</div>
-          <div style="color:var(--mute);font-size:12.5px;max-width:360px">
-            Read in your browser, never uploaded, so the preview or the full master both work.
-            Your notes are saved; the file is picked again each visit.</div>
-          <label class="btn key" style="display:inline-block">Choose a file
-            <input type="file" accept="video/*" id="vf" style="display:none"></label></div></div>
+          <div class="head" style="font-size:20px">LOAD THE CUT</div>
+          <div id="cutPath"></div>
+          <div style="color:var(--mute);font-size:12.5px;max-width:430px">
+            Read in your browser, never uploaded, so a 4K master works as well as a preview.
+            A browser cannot open a path by itself, so pick it once.</div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center">
+            <button class="btn key" id="reopenBtn" style="display:none">Reopen last cut</button>
+            <label class="btn" style="display:inline-block">Choose a file
+              <input type="file" accept="video/*" id="vf" style="display:none"></label></div></div></div>
         <div id="ctl"><div id="scrub"><div id="played"></div><div id="ph"></div></div>
           <div id="row"><button class="btn" id="pp">Play</button>
             <div id="tc" class="mono">0:00<b>.00</b></div>
             <button class="btn key" id="addBtn">Note at this frame</button>
+            <button class="btn" id="attachBtn" style="display:none">Attach to project</button>
             <div id="keys"><span><kbd>space</kbd></span><span><kbd>&larr;</kbd><kbd>&rarr;</kbd> frame</span>
               <span><kbd>J</kbd><kbd>L</kbd> 1s</span><span><kbd>C</kbd> note</span></div></div></div>
       </div>
@@ -393,6 +398,20 @@ function viewProject(){
   v.style.cssText="max-width:100%;max-height:100%;display:"+(v.src?"block":"none");
   if(v.src){ $("#vdrop").style.display="none"; $("#ctl").style.display="block"; }
   $("#vf").onchange=e=>loadVideo(e.target.files[0]);
+  $("#attachBtn").onclick=attachCut;
+  // prefer the handle picker: it is the one that can be remembered
+  const lab=$("#vf").closest("label");
+  if(window.showOpenFilePicker && lab){
+    lab.onclick=async e=>{ e.preventDefault();
+      const h=await pickWithHandle(); if(!h) return;
+      lastHandle=h; await putHandle(cur.id,h); loadVideo(await h.getFile(), true); };
+  }
+  getHandle(cur.id).then(h=>{ const b=$("#reopenBtn");
+    if(h&&b&&!v.src){ b.style.display="inline-block"; b.onclick=reopenCut; } });
+  renderCutPath();
+  // A cut attached earlier loads on its own, so coming back to an edit shows
+  // the picture rather than an empty drop zone.
+  if(cur.cut&&cur.cut.assetId&&!v.src) loadAttached(cur.cut);
   const vd=$("#vdrop");
   ["dragenter","dragover"].forEach(n=>vd.addEventListener(n,e=>{e.preventDefault();vd.classList.add("over");}));
   ["dragleave","drop"].forEach(n=>vd.addEventListener(n,e=>{e.preventDefault();vd.classList.remove("over");}));
@@ -413,10 +432,107 @@ function viewProject(){
   };
   paintKinds(); renderNotes(); draw();
 }
-function loadVideo(f){ if(!f) return;
+function renderCutPath(){
+  const el=$("#cutPath"); if(!el||!cur) return;
+  const p=cur.cutPath||(cur.cut&&cur.cut.name);
+  if(!p){ el.innerHTML=""; return; }
+  el.innerHTML="";
+  const lab=document.createElement("div"); lab.className="eyebrow";
+  lab.textContent="This edit's cut"; lab.style.marginBottom="6px";
+  const row=document.createElement("div");
+  row.style.cssText="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap";
+  const code=document.createElement("code"); code.className="mono";
+  code.style.cssText="background:var(--surface2);padding:6px 10px;font-size:12.5px;"+
+    "max-width:430px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+  code.textContent=p;                                  // text, never markup
+  const cp=document.createElement("button"); cp.className="btn"; cp.textContent="Copy path";
+  cp.onclick=async()=>{ const how=await copyText(p,null);
+    cp.textContent=how?"Copied":"Select it"; setTimeout(()=>cp.textContent="Copy path",1500); };
+  row.append(code,cp); el.append(lab,row);
+}
+function loadVideo(f, fromHandle){ if(!f) return;
+  lastFile=f;
+  if(!fromHandle && lastHandle) putHandle(cur.id, lastHandle);
+  if(cur && (!cur.cut || cur.cut.name!==f.name)){
+    cur.cut=Object.assign({}, cur.cut||{}, {name:f.name, size:f.size});
+    patch("projects",cur.id,{cut:cur.cut});
+  }
   v.src=URL.createObjectURL(f); v.style.display="block";
   $("#vdrop").style.display="none"; $("#ctl").style.display="block";
   v.onloadedmetadata=()=>{ draw(); renderNotes(); };
+  showAttach();
+}
+function loadAttached(cut){
+  v.src="/_blob/"+cut.assetId; v.style.display="block";
+  const dz=$("#vdrop"), ct=$("#ctl");
+  if(dz) dz.style.display="none"; if(ct) ct.style.display="block";
+  v.onloadedmetadata=()=>{ draw(); renderNotes(); };
+  showAttach();
+}
+let lastFile=null, lastHandle=null;
+
+/* REMEMBERING THE FILE. A page cannot hold a path and cannot open one, so a
+   119MB preview has to be picked by hand. Two things make that one click
+   instead of a hunt through folders:
+
+   1. The project carries `cutPath`, the path on the machine that rendered it,
+      written by whoever produced the cut. The drop zone prints it, so there is
+      never a question of which file this edit wants.
+   2. Where the File System Access API exists (Chromium), the chosen file's
+      HANDLE is kept in IndexedDB. Returning to the edit then needs one click
+      to re-grant, with no file dialog. Safari and Firefox have no such API and
+      fall back to the picker, which still works. */
+const IDB="editdesk", STORE="handles";
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open(IDB,1);
+  r.onupgradeneeded=()=>r.result.createObjectStore(STORE);
+  r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function putHandle(k,h){ try{ const d=await idb();
+  await new Promise(r=>{ const t=d.transaction(STORE,"readwrite");
+    t.objectStore(STORE).put(h,k); t.oncomplete=r; t.onerror=r; }); }catch(e){} }
+async function getHandle(k){ try{ const d=await idb();
+  return await new Promise(r=>{ const t=d.transaction(STORE,"readonly");
+    const q=t.objectStore(STORE).get(k); q.onsuccess=()=>r(q.result||null);
+    q.onerror=()=>r(null); }); }catch(e){ return null; } }
+
+async function pickWithHandle(){
+  if(!window.showOpenFilePicker) return null;
+  try{
+    const [h]=await window.showOpenFilePicker({types:[{description:"Video",
+      accept:{"video/*":[".mp4",".mov",".m4v",".webm"]}}]});
+    return h;
+  }catch(e){ return null; }       // dismissed, or blocked by the frame
+}
+async function reopenCut(){
+  if(!cur) return;
+  const h=await getHandle(cur.id); if(!h) return;
+  try{
+    let p=await h.queryPermission({mode:"read"});
+    if(p!=="granted") p=await h.requestPermission({mode:"read"});
+    if(p!=="granted") return toast("Permission declined");
+    lastHandle=h; loadVideo(await h.getFile(), true);
+  }catch(e){ toast("Could not reopen it, choose the file"); }
+}
+function showAttach(){
+  const b=$("#attachBtn"); if(!b) return;
+  if(cur&&cur.cut&&cur.cut.assetId){ b.style.display="inline-block";
+    b.textContent="Attached"; b.disabled=true; return; }
+  if(!assets||!lastFile){ b.style.display="none"; return; }
+  if(lastFile.size>ASSET_CAP){ b.style.display="inline-block";
+    b.textContent="Too big to attach"; b.disabled=true;
+    b.title=`${Math.round(lastFile.size/1048576)}MB, over the ${ASSET_CAP/1048576}MB ceiling`;
+    return; }
+  b.style.display="inline-block"; b.disabled=false; b.textContent="Attach to project";
+}
+async function attachCut(){
+  if(!assets||!lastFile||!cur) return;
+  const b=$("#attachBtn"); b.disabled=true; b.textContent="Attaching...";
+  try{
+    const a=await assets.upload(lastFile);
+    cur.cut={assetId:a.id, name:lastFile.name, size:lastFile.size};
+    await patch("projects",cur.id,{cut:cur.cut});
+    b.textContent="Attached"; toast("Attached. It loads on its own next time.");
+  }catch(e){ b.disabled=false; b.textContent="Attach to project";
+             toast("Could not attach: "+(e&&e.message||"upload refused")); }
 }
 v.addEventListener("play",()=>{const b=$("#pp");if(b)b.textContent="Pause";});
 v.addEventListener("pause",()=>{const b=$("#pp");if(b)b.textContent="Play";});
@@ -595,6 +711,7 @@ ${ns.map(n=>`  ${n.label}  [${n.kind}]  ${n.text}`).join("\n")}`;
 
 /* ── boot ────────────────────────────────────────── */
 (async()=>{
+  try{ assets = await claude.use("assets"); }catch(e){}
   try{
     const d=await claude.use("db");
     if(d){ db=d;

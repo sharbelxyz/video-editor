@@ -18,13 +18,13 @@ It is a plain HTML page, so publish it as an artifact on their account:
    font with the ones in their configured `brand/brand-guidelines.md`, so the
    desk looks like the videos it reviews.
 2. **Publish the file** as an artifact and give it a title.
-3. **Declare the database**, or nothing is saved between visits:
+3. **Declare the database and assets**, or nothing is saved between visits:
 
    ```json
    { "db": { "rules": [
        { "path": "notes",    "read": "view", "write": "interact" },
        { "path": "projects", "read": "view", "write": "interact" } ] },
-     "user": {} }
+     "user": {}, "assets": {} }
    ```
 
    The page must be published before the declaration is applied, and the
@@ -57,9 +57,24 @@ their list while you work, which is how they can see progress without asking.
 Both buttons assemble a prompt and put it on the clipboard; a human pastes it.
 Anything that implied otherwise would be a lie told by a button.
 
-**It does not store the video.** A browser cannot hold a gigabyte between
-visits. Notes, briefs, file names, roles and measurements persist; the file
-itself is picked again each session. The drop zone says so.
+**It does not hold the video, and mostly cannot.** Uploading is capped at
+32MB and a long-form preview is far past that, so the cut stays on disk. Three
+things make loading it one click rather than a hunt:
+
+- **Write `cutPath` on the project** when you render a cut, as the absolute
+  path on the machine that produced it. The page prints it above the picker
+  with a Copy button, so there is never a question of which file this edit
+  wants. This is the part that matters, and it is yours to set:
+  `{"op":"update","path":"projects/<id>","data":{"cutPath":"/abs/path.mp4"}}`
+- **The handle is remembered** where the File System Access API exists
+  (Chromium). Picking once stores the handle in IndexedDB, and returning to the
+  edit offers **Reopen last cut**, which needs one permission click and no file
+  dialog. Safari and Firefox have no such API and fall back to the picker.
+- **Short cuts can be attached.** Under 32MB, **Attach to project** uploads it
+  as an asset and it loads by itself afterwards. Useful for hooks and reels,
+  not for a feature-length preview.
+
+Notes, briefs, file names, roles and measurements always persist.
 
 **The clipboard is not guaranteed.** Some surfaces block it and some resolve
 the write without performing it, so the page verifies by reading back, falls
