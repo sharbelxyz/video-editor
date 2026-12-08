@@ -20,7 +20,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cues                                                  # noqa: E402
 
 E = os.environ["EDIT_ROOT"]
-SKILL = os.path.expanduser("~/.claude/skills/youtube-edit")
+# two levels up from tools/project/, so a user who installs the skill
+# under any name still resolves it
+SKILL = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PY = os.path.expanduser("~/.video-edit-venv/bin/python")
 WORK = f"{E}/work"
 

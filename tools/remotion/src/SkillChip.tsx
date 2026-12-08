@@ -5,7 +5,7 @@ import {C, FONT_BODY, FONT_HEAD} from "./theme";
 /**
  * A named thing, shown as a chip the moment the presenter says it.
  *
- * "I have a skill called youtube-edit" - the name is the payload of that
+ * "I have a skill called video-editor" - the name is the payload of that
  * sentence and it goes past in half a second, so it gets set the way it is
  * actually written: monospace, lowercase, hyphenated, like something you would
  * type. A cursor blinks after it for a beat, then the chip settles.

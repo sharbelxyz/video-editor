@@ -18,7 +18,9 @@ directly onto one animation, so a design can be judged in context in seconds.
 """
 import json, os, subprocess, sys
 
-sys.path.insert(0, os.path.expanduser("~/.claude/skills/youtube-edit/tools"))
+# derive the tools directory from this file rather than from a fixed
+# install path: the skill works whatever the user names the folder
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.environ.get("EDIT_ROOT") or sys.exit("EDIT_ROOT not set")
 import preview as P                      # reuses _bubble_filter + DEFAULT_BUBBLE
 
