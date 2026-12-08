@@ -57,9 +57,15 @@ their list while you work, which is how they can see progress without asking.
 Both buttons assemble a prompt and put it on the clipboard; a human pastes it.
 Anything that implied otherwise would be a lie told by a button.
 
-**It does not hold the video, and mostly cannot.** Uploading is capped at
-32MB and a long-form preview is far past that, so the cut stays on disk. Three
-things make loading it one click rather than a hunt:
+**It does hold the video, at any size.** One asset is capped at 32MB and a
+real preview runs well past that, so a big cut is SLICED into 28MB parts, each
+stored as its own asset, and the page puts it back together with `Blob()`
+before playing. Byte slices reassemble into the original file exactly, so
+nothing is re-encoded and nothing is lost. Attach once and it plays in the
+page from then on, which is the point: timestamped notes need the picture in
+front of you, not a link.
+
+Loading from disk is still there for when you would rather not upload:
 
 - **Write `cutPath` on the project** when you render a cut, as the absolute
   path on the machine that produced it. The page prints it above the picker
@@ -70,10 +76,6 @@ things make loading it one click rather than a hunt:
   (Chromium). Picking once stores the handle in IndexedDB, and returning to the
   edit offers **Reopen last cut**, which needs one permission click and no file
   dialog. Safari and Firefox have no such API and fall back to the picker.
-- **Short cuts can be attached.** Under 32MB, **Attach to project** uploads it
-  as an asset and it loads by itself afterwards. Useful for hooks and reels,
-  not for a feature-length preview.
-
 Notes, briefs, file names, roles and measurements always persist.
 
 **The clipboard is not guaranteed.** Some surfaces block it and some resolve

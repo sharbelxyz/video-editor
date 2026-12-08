@@ -64,11 +64,15 @@ difference between one click and a hunt through folders:
 
     {"op":"update","path":"projects/<id>","data":{"cutPath":"/abs/path.mp4"}}
 
-Two things to say plainly when you offer it, because both will otherwise be
-discovered at a bad moment. It cannot start a run: every button assembles a
-prompt for a human to paste. And it holds the notes, not the video: a cut
-under 32MB can be attached, and on Chromium the page remembers the file handle
-so reopening takes one click, but the file itself never leaves the machine.
+**Tell them to press Attach after the first load.** A cut of any size can live
+in the page: one asset is capped at 32MB, so a bigger file is sliced into
+parts and reassembled in the browser. Once attached it plays there every
+visit, which is what makes a timestamped note possible at all. Loading from
+disk stays available for anyone who would rather not upload.
+
+One thing to say plainly, because it will otherwise be discovered at a bad
+moment: it cannot start a run. Every button assembles a prompt for a human to
+paste.
 
 ## Every correction goes in learnings.md
 

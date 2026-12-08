@@ -166,7 +166,8 @@ const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,
   c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 let db=null, assets=null, projects=[], notes=[], cur=null, kind="cut", pendingT=0, FPS=50;
-const ASSET_CAP = 32*1024*1024;   // the upload ceiling
+const ASSET_CAP = 32*1024*1024;      // the per-asset ceiling
+const PART = 28*1024*1024;           // slice size, kept under it with room
 let draftFiles=[];
 const v=document.createElement("video"); v.playsInline=true;
 
@@ -411,7 +412,7 @@ function viewProject(){
   renderCutPath();
   // A cut attached earlier loads on its own, so coming back to an edit shows
   // the picture rather than an empty drop zone.
-  if(cur.cut&&cur.cut.assetId&&!v.src) loadAttached(cur.cut);
+  if(cur.cut&&(cur.cut.parts||cur.cut.assetId)&&!v.src) loadAttached(cur.cut);
   const vd=$("#vdrop");
   ["dragenter","dragover"].forEach(n=>vd.addEventListener(n,e=>{e.preventDefault();vd.classList.add("over");}));
   ["dragleave","drop"].forEach(n=>vd.addEventListener(n,e=>{e.preventDefault();vd.classList.remove("over");}));
@@ -462,14 +463,34 @@ function loadVideo(f, fromHandle){ if(!f) return;
   v.onloadedmetadata=()=>{ draw(); renderNotes(); };
   showAttach();
 }
-function loadAttached(cut){
-  const u = blobUrl(cut && cut.assetId);
-  if(!u){ toast("That attachment's id is malformed, load the file instead"); return; }
-  v.src=u; v.style.display="block";
+async function loadAttached(cut){
+  // one id from an older row, or a list of parts
+  const ids = (cut && cut.parts) || (cut && cut.assetId ? [cut.assetId] : []);
+  const urls = ids.map(blobUrl);
+  if(!ids.length || urls.some(u=>!u)){
+    toast("That attachment is malformed, load the file instead"); return; }
   const dz=$("#vdrop"), ct=$("#ctl");
-  if(dz) dz.style.display="none"; if(ct) ct.style.display="block";
-  v.onloadedmetadata=()=>{ draw(); renderNotes(); };
-  showAttach();
+  try{
+    if(urls.length===1){ v.src=urls[0]; }
+    else {
+      if(dz) dz.querySelector(".head").textContent = "REASSEMBLING...";
+      const bufs=[];
+      for(let i=0;i<urls.length;i++){
+        if(dz) dz.querySelector(".head").textContent = `REASSEMBLING ${i+1}/${urls.length}`;
+        const r=await fetch(urls[i]);
+        if(!r.ok) throw new Error("part "+(i+1)+" did not load");
+        bufs.push(await r.blob());
+      }
+      v.src=URL.createObjectURL(new Blob(bufs,{type:(cut.type||"video/mp4")}));
+    }
+    v.style.display="block";
+    if(dz) dz.style.display="none"; if(ct) ct.style.display="block";
+    v.onloadedmetadata=()=>{ draw(); renderNotes(); };
+    showAttach();
+  }catch(e){
+    if(dz){ dz.querySelector(".head").textContent="LOAD THE CUT"; dz.style.display="flex"; }
+    toast("Could not load the attachment: "+(e.message||"")+". Pick the file instead.");
+  }
 }
 let lastFile=null, lastHandle=null;
 
@@ -525,24 +546,43 @@ async function reopenCut(){
 }
 function showAttach(){
   const b=$("#attachBtn"); if(!b) return;
-  if(cur&&cur.cut&&cur.cut.assetId){ b.style.display="inline-block";
+  if(cur&&cur.cut&&(cur.cut.parts||cur.cut.assetId)){ b.style.display="inline-block";
     b.textContent="Attached"; b.disabled=true; return; }
   if(!assets||!lastFile){ b.style.display="none"; return; }
-  if(lastFile.size>ASSET_CAP){ b.style.display="inline-block";
-    b.textContent="Too big to attach"; b.disabled=true;
-    b.title=`${Math.round(lastFile.size/1048576)}MB, over the ${ASSET_CAP/1048576}MB ceiling`;
-    return; }
-  b.style.display="inline-block"; b.disabled=false; b.textContent="Attach to project";
+  b.style.display="inline-block"; b.disabled=false;
+  const n=Math.ceil(lastFile.size/PART);
+  b.textContent = n>1 ? `Attach to project (${n} parts)` : "Attach to project";
+  b.title = n>1 ? `${Math.round(lastFile.size/1048576)}MB, uploaded as ${n} parts and `+
+                  `reassembled in the browser` : "";
 }
+/* ATTACHING A CUT OF ANY SIZE. One asset is capped, a real preview is not:
+   a 20 minute cut runs to a hundred megabytes or more. So a big file is
+   SLICED into parts, each uploaded as its own asset, and the page puts it
+   back together with Blob() before playing. Byte slices reassemble into the
+   original file exactly, so nothing is re-encoded and nothing is lost. */
 async function attachCut(){
   if(!assets||!lastFile||!cur) return;
-  const b=$("#attachBtn"); b.disabled=true; b.textContent="Attaching...";
+  const b=$("#attachBtn"); b.disabled=true;
+  const f=lastFile, type=f.type||"video/mp4";
   try{
-    const a=await assets.upload(lastFile);
-    if(!OK_ASSET.test(a && a.id)) throw new Error("the upload returned an id of an unexpected shape");
-    cur.cut={assetId:a.id, name:lastFile.name, size:lastFile.size};
+    if(f.size<=ASSET_CAP){
+      b.textContent="Attaching...";
+      const a=await assets.upload(f);
+      if(!OK_ASSET.test(a&&a.id)) throw new Error("unexpected asset id");
+      cur.cut={parts:[a.id], name:f.name, size:f.size, type};
+    } else {
+      const n=Math.ceil(f.size/PART), ids=[];
+      for(let i=0;i<n;i++){
+        b.textContent=`Attaching ${i+1}/${n}...`;
+        const a=await assets.upload(f.slice(i*PART, Math.min((i+1)*PART, f.size), type));
+        if(!OK_ASSET.test(a&&a.id)) throw new Error("unexpected asset id");
+        ids.push(a.id);
+      }
+      cur.cut={parts:ids, name:f.name, size:f.size, type};
+    }
     await patch("projects",cur.id,{cut:cur.cut});
-    b.textContent="Attached"; toast("Attached. It loads on its own next time.");
+    b.textContent="Attached"; b.disabled=true;
+    toast("Attached. It plays here from now on.");
   }catch(e){ b.disabled=false; b.textContent="Attach to project";
              toast("Could not attach: "+(e&&e.message||"upload refused")); }
 }
@@ -733,7 +773,10 @@ ${ns.map(n=>`  ${n.label}  [${n.kind}]  ${n.text}`).join("\n")}`;
       const okId = v => typeof v === "string" && /^[a-z0-9]{3,32}$/.test(v);
       ps.docs.forEach(s=>{const o=s.data();
         if(!(o&&okId(o.id)&&typeof o.title==="string")) return;
-        if(o.cut&&o.cut.assetId&&!OK_ASSET.test(o.cut.assetId)) delete o.cut.assetId;
+        if(o.cut){
+          if(o.cut.assetId&&!OK_ASSET.test(o.cut.assetId)) delete o.cut.assetId;
+          if(Array.isArray(o.cut.parts)&&!o.cut.parts.every(x=>OK_ASSET.test(x))) delete o.cut.parts;
+        }
         projects.push(o);});
       nsx.docs.forEach(s=>{const o=s.data();
         if(o&&okId(o.id)&&okId(o.projectId)&&typeof o.t==="number") notes.push(o);});
