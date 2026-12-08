@@ -1,0 +1,285 @@
+<style>
+  /* PLACEHOLDER brand. Neutral defaults; see brand/brand-guidelines.md.
+     ink #0E0E10 (near-black), accent #3B82F6, accent deep #1D4ED8, white #FAFAFA.
+     Headline face is Inter Black; small type is Inter. The accent is darkened at full strength for
+     FILLS but lit to #60A5FA for small TEXT and hairlines, because #3B82F6 on
+     near-black does not carry at 20px over moving footage. */
+  :root {
+    --ink:      #0E0E10;
+    --accent:      #3B82F6;
+    --accent-deep: #1D4ED8;
+    --accent-lit:  #60A5FA;
+    --paper:    #FAFAFA;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 2550px; height: 690px; background: transparent; overflow: hidden; }
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage { position: absolute; left: 0; top: 0; transform: scale(1.5); transform-origin: 0 0; }
+  #wrap  { position: absolute; left: 0; top: 0; width: 1700px; height: 460px; }
+
+  /* the soft accent shape sitting behind the plate */
+  #blob {
+    position: absolute; left: -160px; top: -70px; width: 620px; height: 470px;
+    background: radial-gradient(58% 52% at 42% 46%,
+                rgba(201,3,2,.60) 0%, rgba(145,4,4,.30) 46%, rgba(145,4,4,0) 74%);
+    filter: blur(2px);
+  }
+
+  /* the ink plate the type sits on, so it reads over any footage */
+  #plate {
+    position: absolute; left: 0; top: 34px;
+    width: 1215px; height: 372px;
+    background: linear-gradient(101deg,
+                rgba(5,4,4,.95) 0%, rgba(5,4,4,.90) 58%, rgba(5,4,4,0) 100%);
+    backdrop-filter: blur(15px);
+  }
+
+  /* the diagonal hatch texture, fading out to the left */
+  #hatch {
+    position: absolute; left: 0; top: 34px; width: 1215px; height: 372px;
+    background: repeating-linear-gradient(114deg,
+                rgba(201,3,2,.20) 0 2px, rgba(201,3,2,0) 2px 10px);
+    -webkit-mask-image: linear-gradient(96deg, transparent 34%, #000 100%);
+            mask-image: linear-gradient(96deg, transparent 34%, #000 100%);
+  }
+
+  /* hard left rule: the brand has no rounded corners anywhere */
+  #bar {
+    position: absolute; left: 0; top: 62px;
+    width: 11px; height: 0; background: var(--accent);
+    box-shadow: 0 0 30px rgba(201,3,2,.70);
+  }
+
+  #kicker {
+    position: absolute; left: 58px; top: 66px;
+    font-size: 20px; letter-spacing: .34em; text-transform: uppercase;
+    color: var(--accent-lit); font-weight: 700; white-space: nowrap;
+  }
+
+  #title { position: absolute; left: 56px; top: 106px; width: 1130px; }
+  .lineClip { overflow: hidden; height: 96px; }
+  .lineClip > span {
+    display: block;
+    font-family: "Inter", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+    font-weight: 900; font-size: 82px; line-height: 96px;
+    letter-spacing: -.012em; text-transform: uppercase;
+    color: var(--paper); white-space: nowrap;
+  }
+
+  /* the wordmark lockup: label, hairline, label. Text comes from the
+     brand file at render time, so it is never hardcoded here. */
+  #rule { position: absolute; left: 58px; top: 0; display: flex; align-items: center; gap: 18px; }
+  #rule .lbl {
+    font-size: 17px; letter-spacing: .30em; text-transform: uppercase;
+    color: rgba(250,250,250,.62); font-weight: 600; white-space: nowrap;
+  }
+  #rule .ln { height: 1px; width: 0; background: rgba(250,250,250,.42); }
+  #rule .rgt { color: var(--accent-lit); }
+
+  /* the route, not a progress bar: the same shape as the full map */
+  #mini { position: absolute; left: 58px; top: 0; width: 1050px; height: 86px; }
+  .mpin  { fill: rgba(250,250,250,.28); }
+  .mpin.done { fill: rgba(250,250,250,.55); }
+  .mpin.now  { fill: var(--accent); }
+  #rail { display: none; }
+  .seg   { width: 92px; height: 5px; background: rgba(250,250,250,.15); overflow: hidden; }
+  .seg > i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .seg.done > i { background: rgba(250,250,250,.40); }
+
+  /* danger sections invert to a field of the accent. Because the accent is
+     already the one colour in the system, a second warning hue would read as
+     foreign: the alarm is the accent at full intensity, not a new colour. */
+  body.warn #plate {
+    background: linear-gradient(101deg,
+                rgba(168,3,2,.97) 0%, rgba(126,2,1,.93) 60%, rgba(126,2,1,0) 100%);
+  }
+  body.warn #hatch { background: repeating-linear-gradient(114deg,
+                     rgba(0,0,0,.26) 0 2px, rgba(0,0,0,0) 2px 10px); }
+  body.warn #bar     { background: var(--paper); box-shadow: 0 0 30px rgba(255,255,255,.45); }
+  body.warn #kicker  { color: #FFD8D6; }
+  body.warn #blob    { background: radial-gradient(58% 52% at 42% 46%,
+                       rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 72%); }
+  body.warn #rule .ln  { background: rgba(255,255,255,.55); }
+  body.warn #rule .lbl { color: rgba(255,255,255,.78); }
+  body.warn #rule .rgt { color: #FFFFFF; }
+  body.warn .seg       { background: rgba(0,0,0,.30); }
+  body.warn .seg > i   { background: var(--paper); }
+  body.warn .seg.done > i { background: rgba(255,255,255,.45); }
+</style>
+
+<div id="stage"><div id="wrap">
+  <div id="blob"></div>
+  <div id="plate"></div>
+  <div id="hatch"></div>
+  <div id="bar"></div>
+  <div id="kicker"></div>
+  <div id="title"></div>
+  <div id="rule"><span class="lbl lft"></span><i class="ln"></i><span class="lbl rgt"></span></div>
+  <svg id="mini" viewBox="0 0 1050 86" preserveAspectRatio="xMidYMid meet">
+    <path id="miniGhost" d="M 10.0 76.0 C 25.4 72.3, 73.7 55.1, 102.6 54.0 C 131.4 52.9, 155.3 70.9, 183.2 69.2 C 211.0 67.5, 241.4 45.3, 269.7 43.8 C 298.1 42.4, 326.5 62.7, 353.3 60.8 C 380.2 58.8, 404.6 34.0, 431.0 32.0 C 457.3 30.0, 485.2 50.1, 511.6 48.9 C 537.9 47.8, 563.8 25.5, 589.2 25.2 C 614.6 24.9, 639.4 47.8, 663.8 47.2 C 688.2 46.7, 711.1 22.8, 735.5 21.8 C 759.9 20.9, 786.2 42.2, 810.1 41.3 C 834.0 40.5, 855.9 17.8, 878.8 16.8 C 901.7 15.8, 927.5 36.5, 947.4 35.4 C 967.4 34.3, 982.8 11.7, 998.2 10.0 C 1013.6 8.3, 1033.0 22.7, 1040.0 25.2" fill="none" stroke="rgba(250,250,250,.16)" stroke-width="4" stroke-linecap="round"/>
+    <path id="miniRoute" d="M 10.0 76.0 C 25.4 72.3, 73.7 55.1, 102.6 54.0 C 131.4 52.9, 155.3 70.9, 183.2 69.2 C 211.0 67.5, 241.4 45.3, 269.7 43.8 C 298.1 42.4, 326.5 62.7, 353.3 60.8 C 380.2 58.8, 404.6 34.0, 431.0 32.0 C 457.3 30.0, 485.2 50.1, 511.6 48.9 C 537.9 47.8, 563.8 25.5, 589.2 25.2 C 614.6 24.9, 639.4 47.8, 663.8 47.2 C 688.2 46.7, 711.1 22.8, 735.5 21.8 C 759.9 20.9, 786.2 42.2, 810.1 41.3 C 834.0 40.5, 855.9 17.8, 878.8 16.8 C 901.7 15.8, 927.5 36.5, 947.4 35.4 C 967.4 34.3, 982.8 11.7, 998.2 10.0 C 1013.6 8.3, 1033.0 22.7, 1040.0 25.2" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>
+    <g id="miniPins"></g>
+  </svg>
+</div></div>
+
+<script>
+  const E = {
+    wrap: document.getElementById('wrap'),
+    blob: document.getElementById('blob'),
+    plate: document.getElementById('plate'),
+    hatch: document.getElementById('hatch'),
+    bar: document.getElementById('bar'),
+    kicker: document.getElementById('kicker'),
+    title: document.getElementById('title'),
+    rule: document.getElementById('rule'),
+    rail: document.getElementById('rail'),
+    mini: document.getElementById('mini'),
+    miniRoute: document.getElementById('miniRoute'),
+  };
+  const RULE_W = 300;
+  const RULE_W_BARE = 470;   // no left label, so the hairline carries the row
+
+  let CFG = {}, LINES = [], geo = {};
+
+  function setup(cfg) {
+    CFG = Object.assign({ kicker: '', title: '', sub: '', ruleLeft: '',
+                          railTotal: 0, railIndex: -1, dur: 4.0, mode: '' }, cfg);
+    document.body.className = CFG.mode === 'warn' ? 'warn' : '';
+    E.kicker.textContent = CFG.kicker;
+    E.kicker.style.display = CFG.kicker ? 'block' : 'none';
+
+    // "|" is an explicit line break. Stacked type is the house look, and it
+    // lets each line mask up on its own beat.
+    LINES = String(CFG.title).split('|').map(s => s.trim()).filter(Boolean);
+    E.title.innerHTML = LINES.map(l =>
+      `<div class="lineClip"><span>${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></div>`
+    ).join('');
+
+    // the rule doubles as the subline: left label, drawn hairline, right label
+    const right = CFG.sub || (CFG.railTotal
+      ? String(CFG.railIndex + 1).padStart(2, '0') + ' / ' + String(CFG.railTotal).padStart(2, '0')
+      : '');
+    // an empty left label collapses to just the hairline and the counter
+    const lft = E.rule.querySelector('.lft');
+    lft.textContent = CFG.ruleLeft;
+    lft.style.display = CFG.ruleLeft ? 'block' : 'none';
+    E.rule.querySelector('.rgt').textContent = right;
+    E.rule.style.display = right ? 'flex' : 'none';
+
+    // The rail has to FIT THE PLATE for any number of sections. A fixed 92px
+    // segment was sized on a 7-section video; at 15 sections it ran 380px past
+    // the plate and onto the speaker's face. Segments shrink to fit and never
+    // grow past the original width, so a short video looks exactly as before.
+    if (E.rail) E.rail.innerHTML = '';
+    const TRACK = 1099;                                  // left 58 to plate right, less 58
+    const gap = CFG.railTotal > 18 ? 6 : 11;
+    const segW = CFG.railTotal
+      ? Math.max(8, Math.min(92, Math.floor((TRACK - gap * (CFG.railTotal - 1)) / CFG.railTotal)))
+      : 92;
+    if (E.rail) E.rail.style.gap = gap + 'px';
+    for (let i = 0; i < CFG.railTotal; i++) {
+      const s = document.createElement('div');
+      s.className = 'seg' + (i < CFG.railIndex ? ' done' : '');
+      s.style.width = segW + 'px';
+      s.innerHTML = '<i></i>';
+      if (E.rail) E.rail.appendChild(s);
+    }
+    if (E.rail) E.rail.style.display = 'none';
+    // the route fragment, with the current section lit. PTS and the path come
+    // from the same waypoint table the full-frame map uses.
+    const MPTS = [[10.0, 76.0], [102.6, 54.0], [183.2, 69.2], [269.7, 43.8], [353.3, 60.8], [431.0, 32.0], [511.6, 48.9], [589.2, 25.2], [663.8, 47.2], [735.5, 21.8], [810.1, 41.3], [878.8, 16.8], [947.4, 35.4], [998.2, 10.0], [1040.0, 25.2]];
+    const mg = document.getElementById('miniPins');
+    if (mg) {
+      mg.innerHTML = MPTS.map((p, i) => {
+        const cls = i < CFG.railIndex ? 'mpin done' : (i === CFG.railIndex ? 'mpin now' : 'mpin');
+        const r = i === CFG.railIndex ? 9 : 5;
+        return `<circle class="${cls}" cx="${p[0]}" cy="${p[1]}" r="${r}"/>`;
+      }).join('');
+    }
+
+
+    // vertical rhythm follows the content, so a one-line card is not a tall
+    // plate with a hole in it
+    const titleH = LINES.length * 96;
+    const ruleY  = 106 + titleH + 26;
+    const railY  = ruleY + 46;
+    E.rule.style.top = ruleY + 'px';
+    if (E.rail) E.rail.style.top = railY + 'px';
+    if (E.mini) E.mini.style.top = (railY - 40) + 'px';
+    const contentBottom = (CFG.railTotal ? railY + 5 : (right ? ruleY + 20 : 106 + titleH));
+    const plateH = contentBottom + 42 - 34;
+    E.plate.style.height = plateH + 'px';
+    E.hatch.style.height = plateH + 'px';
+    geo = { barH: contentBottom - 62 };
+  }
+
+  const eo = t => 1 - Math.pow(1 - t, 3);
+  const clamp01 = t => Math.max(0, Math.min(1, t));
+  const win = (t, a, b) => clamp01((t - a) / (b - a));
+
+  function render(t) {
+    const D = CFG.dur;
+    const out = eo(win(t, D - 0.50, D));
+
+    E.wrap.style.opacity = Math.min(1, eo(win(t, 0, 0.26)) * 1.2) * (1 - out * 0.98);
+    E.wrap.style.transform = `translateY(${(1 - eo(win(t, 0, 0.50))) * 22 + out * 12}px)`;
+
+    // plate wipes open from the left and closes back the same way
+    const pw = eo(win(t, 0.0, 0.46));
+    const pc = 1 - out;
+    const inset = `inset(0 ${(1 - pw * pc) * 100}% 0 0)`;
+    E.plate.style.clipPath = inset;
+    E.hatch.style.clipPath = inset;
+
+    // the blob breathes open behind it
+    const bs = 0.86 + eo(win(t, 0, 0.9)) * 0.14;
+    E.blob.style.transform = `scale(${bs})`;
+    E.blob.style.opacity = eo(win(t, 0.04, 0.60)) * (1 - out);
+
+    E.bar.style.height = eo(win(t, 0.06, 0.52)) * geo.barH + 'px';
+
+    E.kicker.style.opacity = eo(win(t, 0.16, 0.54));
+    E.kicker.style.transform = `translateX(${(1 - eo(win(t, 0.16, 0.62))) * -16}px)`;
+
+    // each title line masks up from below its own clip window
+    const clips = E.title.children;
+    for (let i = 0; i < clips.length; i++) {
+      const s0 = 0.18 + i * 0.10;
+      clips[i].firstChild.style.transform =
+        `translateY(${(1 - eo(win(t, s0, s0 + 0.62))) * 96}px)`;
+    }
+
+    const rp = eo(win(t, 0.40 + LINES.length * 0.06, 0.98 + LINES.length * 0.06));
+    E.rule.querySelector('.ln').style.width =
+      rp * (CFG.ruleLeft ? RULE_W : RULE_W_BARE) + 'px';
+    E.rule.querySelector('.lft').style.opacity = eo(win(t, 0.36, 0.70));
+    E.rule.querySelector('.rgt').style.opacity = rp > 0.94 ? eo(win(t, 0.86, 1.20)) : 0;
+
+    // the route draws to the current section, then its pin lands
+    if (E.miniRoute) {
+      const L = E.miniRoute.getTotalLength ? E.miniRoute.getTotalLength() : 1100;
+      const upto = CFG.railTotal > 1 ? CFG.railIndex / (CFG.railTotal - 1) : 1;
+      const grow = eo(win(t, 0.30, 1.05)) * upto;
+      E.miniRoute.style.strokeDasharray = L;
+      E.miniRoute.style.strokeDashoffset = L * (1 - grow);
+    }
+    const now = document.querySelector('#miniPins .mpin.now');
+    if (now) {
+      const k = win(t, 0.86, 1.10);
+      const sc = k < 1 ? 0.3 + eo(k) * 0.95 : 1.25 - eo(win(t, 1.10, 1.30)) * 0.25;
+      now.setAttribute('transform',
+        `translate(${now.getAttribute('cx')} ${now.getAttribute('cy')}) scale(${sc}) translate(${-now.getAttribute('cx')} ${-now.getAttribute('cy')})`);
+    }
+    document.querySelectorAll('#miniPins .mpin').forEach((el, i) => {
+      el.style.opacity = i <= CFG.railIndex ? eo(win(t, 0.24 + i * 0.012, 0.62 + i * 0.012))
+                                            : eo(win(t, 0.50, 0.95)) * 0.55;
+    });
+  }
+
+  window.setup = setup;
+  window.render = render;
+</script>

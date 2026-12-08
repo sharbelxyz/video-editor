@@ -1,0 +1,232 @@
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #08090b; }
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased; color: #f2f3f5;
+  }
+  #bg { position: absolute; inset: 0;
+        background:
+          radial-gradient(900px 620px at 72% 18%, rgba(91,140,255,.13), transparent 70%),
+          radial-gradient(700px 500px at 20% 85%, rgba(91,140,255,.07), transparent 70%),
+          #08090b; }
+  #grid { position: absolute; inset: 0; opacity: .30;
+    background-image: linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px);
+    background-size: 96px 96px;
+    mask-image: radial-gradient(circle at 50% 45%, #000 12%, transparent 76%); }
+  .scene { position: absolute; inset: 0; display: none; }
+  .scene.on { display: block; }
+
+  /* ---------------- agents ---------------- */
+  #hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+         width: 300px; height: 300px; border-radius: 34px;
+         background: linear-gradient(160deg, rgba(91,140,255,.20), rgba(91,140,255,.05));
+         border: 1px solid rgba(91,140,255,.55);
+         box-shadow: 0 0 90px rgba(91,140,255,.30);
+         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  #hub b { font-size: 40px; font-weight: 600; letter-spacing: -.02em; }
+  #hub span { font-size: 17px; letter-spacing: .22em; text-transform: uppercase; color: #7fa5ff; }
+  .node { position: absolute; width: 290px; padding: 26px 30px; border-radius: 22px;
+          background: rgba(14,16,20,.95); border: 1px solid rgba(255,255,255,.13);
+          backdrop-filter: blur(10px); }
+  .node i { display: block; width: 13px; height: 13px; border-radius: 50%; margin-bottom: 14px; }
+  .node b { display: block; font-size: 31px; font-weight: 600; letter-spacing: -.01em; }
+  .node em { display: block; font-style: normal; font-size: 18px; color: #8b9099; margin-top: 6px; }
+  svg#wires { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  svg#wires path { fill: none; stroke: rgba(91,140,255,.55); stroke-width: 2.5; }
+  svg#wires circle { fill: #7fa5ff; filter: drop-shadow(0 0 12px rgba(127,165,255,.95)); }
+
+  /* ---------------- one screen ---------------- */
+  #os { position: absolute; left: 190px; top: 50%; transform: translateY(-50%); width: 1560px; }
+  #oshead { font-size: 22px; letter-spacing: .30em; text-transform: uppercase;
+            color: #5b8cff; font-weight: 600; margin-bottom: 34px; }
+  .row { display: flex; align-items: center; gap: 30px; padding: 25px 32px; margin-bottom: 14px;
+         border-radius: 20px; background: rgba(14,16,20,.92);
+         border: 1px solid rgba(255,255,255,.11); }
+  .row s { text-decoration: none; width: 15px; height: 15px; border-radius: 50%; flex: none; }
+  .row b { font-size: 37px; font-weight: 600; letter-spacing: -.02em; flex: 1; }
+  .row q { quotes: none; font-size: 40px; font-weight: 600; font-variant-numeric: tabular-nums;
+           color: #7fa5ff; }
+  .row q::before, .row q::after { content: none; }
+  .row em { font-style: normal; font-size: 20px; color: #8b9099; width: 190px; text-align: right; }
+
+  /* ---------------- tease ---------------- */
+  #tzimg { position: absolute; inset: -60px; background-size: cover; background-position: center;
+           filter: blur(3px) saturate(.9); }
+  #tzveil { position: absolute; inset: 0;
+            background: radial-gradient(1150px 780px at 50% 50%, rgba(8,9,11,.34), rgba(8,9,11,.88)); }
+  #tz { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+        width: 1500px; text-align: center; }
+  #tzkick { font-size: 22px; letter-spacing: .34em; text-transform: uppercase;
+            color: #7fa5ff; font-weight: 600; }
+  #tzhead { font-size: 96px; font-weight: 600; letter-spacing: -.035em; line-height: 1.04;
+            margin-top: 26px; text-shadow: 0 18px 60px rgba(0,0,0,.7); }
+  #tzsub { margin-top: 30px; font-size: 32px; color: #b9bec7; }
+  #tzbar { margin: 40px auto 0; width: 520px; height: 6px; border-radius: 4px;
+           background: rgba(255,255,255,.14); overflow: hidden; }
+  #tzbar i { display: block; height: 100%; width: 0; border-radius: 4px;
+             background: linear-gradient(90deg,#5b8cff,#7fa5ff); }
+
+  /* ---------------- template ---------------- */
+  #tpl { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+         width: 1380px; text-align: left; }
+  #tplhead { display: flex; align-items: center; gap: 26px; margin-bottom: 54px; }
+  #tplhead svg { width: 78px; height: 78px; }
+  #tplhead svg path { fill: #f2f3f5; }
+  #tplkick { font-size: 20px; letter-spacing: .28em; text-transform: uppercase; color: #5b8cff; font-weight: 600; }
+  #tplurl { font-size: 50px; font-weight: 600; letter-spacing: -.025em; margin-top: 8px; }
+  .step { display: flex; align-items: center; gap: 26px; padding: 22px 0;
+          border-top: 1px solid rgba(255,255,255,.10); }
+  .step u { text-decoration: none; width: 46px; height: 46px; flex: none; border-radius: 12px;
+            background: rgba(91,140,255,.16); border: 1px solid rgba(91,140,255,.45);
+            color: #7fa5ff; font-size: 20px; font-weight: 600;
+            display: flex; align-items: center; justify-content: center; }
+  .step b { font-size: 30px; font-weight: 500; letter-spacing: -.01em; }
+</style>
+
+<div id="bg"></div><div id="grid"></div>
+
+<div class="scene" id="s-agents">
+  <svg id="wires">
+    <path id="w0"/><path id="w1"/><path id="w2"/><path id="w3"/>
+    <circle id="d0" r="7"/><circle id="d1" r="7"/><circle id="d2" r="7"/><circle id="d3" r="7"/>
+  </svg>
+  <div id="hub"><span>Hermy HQ</span><b>Your agents</b></div>
+  <div class="node" id="n0" style="left:150px;  top:170px;"><i style="background:#4ade80"></i><b>Sage</b><em>X content</em></div>
+  <div class="node" id="n1" style="left:1480px; top:170px;"><i style="background:#f87171"></i><b>Nova</b><em>YouTube</em></div>
+  <div class="node" id="n2" style="left:150px;  top:730px;"><i style="background:#f5b544"></i><b>Knox</b><em>Trading</em></div>
+  <div class="node" id="n3" style="left:1480px; top:730px;"><i style="background:#a78bfa"></i><b>Pixel</b><em>Web design</em></div>
+</div>
+
+<div class="scene" id="s-oneScreen">
+  <div id="os">
+    <div id="oshead">One screen</div>
+    <div class="row" id="r0"><s style="background:#4ade80"></s><b>What Hermes is doing</b><q data-to="6">0</q><em>agents live</em></div>
+    <div class="row" id="r1"><s style="background:#f5b544"></s><b>What needs my approval</b><q data-to="2">0</q><em>waiting</em></div>
+    <div class="row" id="r2"><s style="background:#5b8cff"></s><b>Which workflows are running</b><q data-to="12">0</q><em>crons</em></div>
+    <div class="row" id="r3"><s style="background:#a78bfa"></s><b>What shipped</b><q data-to="4">0</q><em>today</em></div>
+    <div class="row" id="r4"><s style="background:#f87171"></s><b>What I should do next</b><q data-to="1">0</q><em>decision</em></div>
+  </div>
+</div>
+
+<div class="scene" id="s-tease">
+  <div id="tzimg"></div><div id="tzveil"></div>
+  <div id="tz">
+    <div id="tzkick">The whole thing</div>
+    <div id="tzhead">Yours to steal</div>
+    <div id="tzsub">Stay to the end</div>
+    <div id="tzbar"><i></i></div>
+  </div>
+</div>
+
+<div class="scene" id="s-template">
+  <div id="tpl">
+    <div id="tplhead">
+      <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      <div><div id="tplkick">Free template</div><div id="tplurl"></div></div>
+    </div>
+    <div class="step" id="p0"><u>1</u><b>Copy the link</b></div>
+    <div class="step" id="p1"><u>2</u><b>Send it to your own Hermes agent</b></div>
+    <div class="step" id="p2"><u>3</u><b>It reads the instructions and installs itself</b></div>
+  </div>
+</div>
+
+<script>
+  const eo = t => 1 - Math.pow(1 - t, 3);
+  const clamp = t => Math.max(0, Math.min(1, t));
+  const win = (t, a, b) => clamp((t - a) / (b - a));
+  let SCENE = 'agents', DUR = 3.4;
+
+  function setup(cfg) {
+    SCENE = cfg.scene; DUR = cfg.dur;
+    if (cfg.url) { const u = document.getElementById('tplurl');
+                   if (u) u.textContent = cfg.url; }
+    document.querySelectorAll('.scene').forEach(s => s.classList.remove('on'));
+    document.getElementById('s-' + SCENE).classList.add('on');
+  }
+
+  const HUB = [960, 540];
+  const NODES = [[295, 232], [1625, 232], [295, 792], [1625, 792]];
+
+  function render(t) {
+    // no fade out: the animation runs to full and the edit cuts away from it
+    document.body.style.opacity = eo(win(t, 0, 0.26));
+
+    if (SCENE === 'tease') {
+      // the dashboard is there but withheld: recognisable, never readable
+      const img = document.getElementById('tzimg');
+      img.style.backgroundImage = "url('../../work/anim/dash_blur.png')";
+      const drift = eo(win(t, 0, DUR));
+      img.style.transform = `scale(${1.06 + drift * 0.06})`;
+      const k = document.getElementById('tzkick');
+      k.style.opacity = eo(win(t, 0.15, 0.6));
+      const h = document.getElementById('tzhead');
+      const hp = eo(win(t, 0.35, 1.05));
+      h.style.opacity = hp;
+      h.style.transform = `translateY(${(1 - hp) * 26}px)`;
+      const sb = document.getElementById('tzsub');
+      sb.style.opacity = eo(win(t, 0.95, 1.5));
+      document.querySelector('#tzbar i').style.width =
+        (eo(win(t, 1.25, DUR - 0.15)) * 100) + '%';
+    } else if (SCENE === 'oneScreen') {
+      const head = document.getElementById('oshead');
+      head.style.opacity = eo(win(t, 0.05, 0.5));
+      // one row per thing the presenter names, so the picture keeps pace with the words
+      const AT = [0.60, 2.30, 4.00, 5.50, 6.60];
+      for (let i = 0; i < 5; i++) {
+        const p = eo(win(t, AT[i], AT[i] + 0.55));
+        const r = document.getElementById('r' + i);
+        r.style.opacity = p;
+        r.style.transform = `translateX(${(1 - p) * 46}px)`;
+        r.style.borderColor = `rgba(91,140,255,${0.11 + 0.34 * Math.max(0, 1 - (t - AT[i]) * 1.5)})`;
+        const q = r.querySelector('q');
+        const cp = eo(win(t, AT[i] + 0.12, AT[i] + 0.85));
+        q.textContent = Math.round(+q.dataset.to * cp);
+        const dot = r.querySelector('s');
+        dot.style.opacity = 0.55 + 0.45 * Math.abs(Math.sin((t + i * 0.4) * 2.4));
+      }
+    } else if (SCENE === 'agents') {
+      const hub = document.getElementById('hub');
+      const hs = 0.86 + eo(win(t, 0.05, 0.75)) * 0.14;
+      const breathe = 1 + Math.sin(t * 2.1) * 0.012;
+      hub.style.transform = `translate(-50%,-50%) scale(${hs * breathe})`;
+      hub.style.opacity = eo(win(t, 0.05, 0.5));
+      for (let i = 0; i < 4; i++) {
+        const a = 0.42 + i * 0.13;
+        const p = eo(win(t, a, a + 0.55));
+        const n = document.getElementById('n' + i);
+        n.style.opacity = p;
+        const dx = (NODES[i][0] < HUB[0] ? -1 : 1) * (1 - p) * 60;
+        n.style.transform = `translate(${dx}px, ${(1 - p) * 22}px)`;
+        // wire grows from the hub outwards
+        const wp = eo(win(t, a - 0.10, a + 0.45));
+        const x = HUB[0] + (NODES[i][0] - HUB[0]) * wp;
+        const y = HUB[1] + (NODES[i][1] - HUB[1]) * wp;
+        document.getElementById('w' + i).setAttribute(
+          'd', `M ${HUB[0]} ${HUB[1]} L ${x} ${y}`);
+        // a pulse runs out along the wire once it exists
+        const dot = document.getElementById('d' + i);
+        if (wp > 0.98) {
+          const ph = ((t - a - 0.35) * 0.85 + i * 0.17) % 1;
+          dot.setAttribute('cx', HUB[0] + (NODES[i][0] - HUB[0]) * ph);
+          dot.setAttribute('cy', HUB[1] + (NODES[i][1] - HUB[1]) * ph);
+          dot.style.opacity = Math.sin(Math.PI * ph) * 0.95;
+        } else { dot.style.opacity = 0; }
+      }
+    } else {
+      const head = document.getElementById('tplhead');
+      const hp = eo(win(t, 0.06, 0.7));
+      head.style.opacity = hp;
+      head.style.transform = `translateY(${(1 - hp) * 26}px)`;
+      for (let i = 0; i < 3; i++) {
+        const a = 0.55 + i * 0.20;
+        const p = eo(win(t, a, a + 0.55));
+        const s = document.getElementById('p' + i);
+        s.style.opacity = p;
+        s.style.transform = `translateX(${(1 - p) * 34}px)`;
+      }
+    }
+  }
+  window.setup = setup; window.render = render;
+</script>

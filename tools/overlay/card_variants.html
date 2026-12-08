@@ -1,0 +1,214 @@
+<meta charset="utf-8">
+<style>
+  /* Four alternative section-title designs, all on the same brand core.
+     Ink #0E0E10, red #3B82F6, Inter Black, hard corners, no rounding.
+     Each implements the same setup(cfg) / render(t) contract as card.html so
+     render_overlays.py can drive them unchanged. */
+  :root { --ink:#0E0E10; --accent:#3B82F6; --accent-lit:#F0453F; --paper:#FAFAFA; }
+  html, body { width:2550px; height:690px; background:transparent; overflow:hidden; margin:0; }
+  body { font-family:"Inter","Inter","Helvetica Neue",sans-serif; }
+  #stage { position:absolute; left:0; top:0; transform:scale(1.16); transform-origin:0 0; }
+  .hide { display:none !important; }
+
+  .head { font-weight:900; text-transform:uppercase; letter-spacing:-.012em;
+          color:var(--paper); white-space:nowrap; line-height:88px; font-size:76px; }
+  .num  { font-weight:700; letter-spacing:.34em; font-size:19px; color:var(--accent-lit); }
+  .clip { overflow:hidden; height:88px; }
+
+  /* ---------- #2 SLAB SLAM : red index block, slab drives out from behind it,
+       lines slam in with a smear. Editorial and physical. ---------- */
+  #v2 { position:absolute; left:0; top:40px; }
+  #v2 .blk { position:absolute; left:0; top:0; width:150px; background:var(--accent); }
+  #v2 .blk span { position:absolute; left:0; right:0; top:26px; text-align:center;
+                  font-weight:900; font-size:52px; color:var(--paper); }
+  #v2 .slab { position:absolute; left:150px; top:0; background:rgba(5,4,4,.94);
+              backdrop-filter:blur(14px);
+              -webkit-mask-image:linear-gradient(96deg,#000 0%,#000 58%,rgba(0,0,0,0) 100%);
+              mask-image:linear-gradient(96deg,#000 0%,#000 58%,rgba(0,0,0,0) 100%); }
+  #v2 .txt { position:absolute; left:196px; top:30px; }
+
+  /* ---------- #3 CLEAR TYPE : no plate at all. Type sits on the footage with a
+       scrim only behind the glyphs, revealed by a diagonal sweep. Cinematic,
+       and it never covers a face because there is no box. ---------- */
+  #v3 { position:absolute; left:96px; top:52px; }
+  #v3 .head { text-shadow:0 6px 44px rgba(0,0,0,.92), 0 2px 10px rgba(0,0,0,.8); font-size:84px; line-height:96px; }
+  #v3 .clip { height:96px; }
+  #v3 .rule { position:absolute; left:0; height:7px; background:var(--accent);
+              box-shadow:0 0 26px rgba(201,3,2,.8); }
+  #v3 .kick { position:absolute; left:2px; }
+
+  /* ---------- #4 INDEX TAB : a thin bar, a red tab that drops in carrying the
+       count, title staggering up. Restrained, documentary. ---------- */
+  #v4 { position:absolute; left:0; top:44px; }
+  #v4 .bar { position:absolute; left:0; top:0; height:4px; background:rgba(250,250,250,.28);
+             -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 62%,rgba(0,0,0,0) 100%);
+             mask-image:linear-gradient(90deg,#000 0%,#000 62%,rgba(0,0,0,0) 100%); }
+  #v4 .tab { position:absolute; left:96px; top:0; background:var(--accent); padding:9px 20px 11px; }
+  #v4 .tab span { font-weight:700; letter-spacing:.3em; font-size:19px; color:var(--paper); }
+  #v4 .txt { position:absolute; left:96px; top:86px; }
+  #v4 .scrim { position:absolute; left:0; top:70px; background:linear-gradient(180deg,
+               rgba(5,4,4,0) 0%, rgba(5,4,4,.86) 34%, rgba(5,4,4,.86) 74%, rgba(5,4,4,0) 100%);
+               -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 52%,rgba(0,0,0,0) 100%);
+               mask-image:linear-gradient(90deg,#000 0%,#000 52%,rgba(0,0,0,0) 100%); }
+
+  /* ---------- #5 TERRAIN : the roadmap's own language. A route fragment draws
+       in, the section's pin lights, the title rises beside it. ---------- */
+  #v5 { position:absolute; left:80px; top:36px; }
+  #v5 .plate { position:absolute; left:0; top:0; background:rgba(5,4,4,.92);
+               backdrop-filter:blur(14px);
+               -webkit-mask-image:linear-gradient(99deg,#000 0%,#000 50%,rgba(0,0,0,0) 100%);
+               mask-image:linear-gradient(99deg,#000 0%,#000 50%,rgba(0,0,0,0) 100%); }
+  #v5 svg { position:absolute; left:34px; top:26px; overflow:visible; }
+  #v5 .txt { position:absolute; left:250px; top:34px; }
+</style>
+
+<div id="stage">
+  <div id="v2" class="hide">
+    <div class="blk"><span></span></div><div class="slab"></div><div class="txt"></div>
+  </div>
+  <div id="v3" class="hide">
+    <div class="kick num"></div><div class="txt"></div><div class="rule"></div>
+  </div>
+  <div id="v4" class="hide">
+    <div class="scrim"></div><div class="bar"></div>
+    <div class="tab"><span></span></div><div class="txt"></div>
+  </div>
+  <div id="v5" class="hide">
+    <div class="plate"></div>
+    <svg width="180" height="200" viewBox="0 0 180 200">
+      <path id="v5ghost" d="M8 190 C 40 150, 20 108, 62 84 C 104 60, 92 34, 150 12"
+            fill="none" stroke="rgba(250,250,250,.16)" stroke-width="5" stroke-linecap="round"/>
+      <path id="v5road" d="M8 190 C 40 150, 20 108, 62 84 C 104 60, 92 34, 150 12"
+            fill="none" stroke="#3B82F6" stroke-width="7" stroke-linecap="round"/>
+      <circle id="v5ring" cx="150" cy="12" r="10" fill="none" stroke="#F0453F" stroke-width="4"/>
+      <circle id="v5pin"  cx="150" cy="12" r="11" fill="#3B82F6"/>
+    </svg>
+    <div class="txt"></div>
+  </div>
+</div>
+
+<script>
+  let CFG = {}, V = 2, LINES = [], geo = {};
+  const $ = s => document.querySelector(s);
+  const eo = t => 1 - Math.pow(1 - t, 3);
+  const c01 = t => Math.max(0, Math.min(1, t));
+  const win = (t,a,b) => c01((t-a)/(b-a));
+  // slight overshoot, the difference between "moved" and "arrived"
+  const back = t => { const c=1.70158+1; return 1 + c*Math.pow(t-1,3) + 1.70158*Math.pow(t-1,2); };
+
+  function lines(title) { return String(title||'').split('|').map(s=>s.trim()).filter(Boolean); }
+  function measure(el) { const d=document.createElement('div'); d.className='head';
+    d.style.cssText+='position:absolute;visibility:hidden'; d.textContent=el;
+    document.body.appendChild(d); const w=d.offsetWidth; d.remove(); return w; }
+
+  function setup(cfg) {
+    CFG = Object.assign({ title:'', num:'', total:'', variant:2, railIndex:0, railTotal:15, dur:4.0 }, cfg||{});
+    V = CFG.variant;
+    LINES = lines(CFG.title);
+    for (const id of ['v2','v3','v4','v5']) $('#'+id).classList.add('hide');
+    const root = $('#v'+V); root.classList.remove('hide');
+    const widest = Math.max(...LINES.map(measure), 300);
+    const html = LINES.map(l=>`<div class="clip"><span class="head">${l}</span></div>`).join('');
+    const idx = String(CFG.railIndex+1).padStart(2,'0'), tot = String(CFG.railTotal).padStart(2,'0');
+
+    if (V===2) {
+      const h = LINES.length*88 + 60;
+      $('#v2 .blk').style.height = h+'px';
+      $('#v2 .blk span').textContent = idx;
+      Object.assign($('#v2 .slab').style, {height:h+'px', width:(widest+320)+'px'});
+      $('#v2 .txt').innerHTML = html;
+      geo = {h, w:widest+320};
+    } else if (V===3) {
+      $('#v3 .kick').textContent = `${idx} / ${tot}`;
+      $('#v3 .txt').innerHTML = html;
+      $('#v3 .txt').style.top = '34px';
+      const rt = 34 + LINES.length*96 + 20;
+      Object.assign($('#v3 .rule').style, {top:rt+'px', width:(widest*0.42)+'px'});
+      geo = {w:widest, ruleW:widest*0.42};
+    } else if (V===4) {
+      $('#v4 .tab span').textContent = `${idx} / ${tot}`;
+      $('#v4 .txt').innerHTML = html;
+      Object.assign($('#v4 .bar').style, {width:(widest+420)+'px'});
+      Object.assign($('#v4 .scrim').style, {width:(widest+420)+'px', height:(LINES.length*88+90)+'px'});
+      geo = {w:widest+420};
+    } else {
+      const h = LINES.length*88 + 82;
+      Object.assign($('#v5 .plate').style, {height:h+'px', width:(widest+430)+'px'});
+      $('#v5 .txt').innerHTML = html;
+      geo = {h, w:widest+430, len:$('#v5road').getTotalLength()};
+    }
+  }
+
+  function render(t) {
+    const root = $('#v'+V);
+    // every variant holds, then leaves the same way it came
+    const out = 1 - win(t, 0.90, 1.0);
+
+    if (V===2) {
+      const blk = eo(win(t,0.02,0.30));                     // red block drops
+      $('#v2 .blk').style.transform = `scaleY(${blk.toFixed(3)})`;
+      $('#v2 .blk').style.transformOrigin = 'top';
+      $('#v2 .blk span').style.opacity = win(t,0.16,0.32);
+      const sl = eo(win(t,0.12,0.44));                      // slab drives out
+      $('#v2 .slab').style.transform = `scaleX(${sl.toFixed(3)})`;
+      $('#v2 .slab').style.transformOrigin = 'left';
+      [...$('#v2 .txt').children].forEach((c,i)=>{
+        const s0 = 0.24 + i*0.075, p = win(t,s0,s0+0.30);
+        const x = (1-back(p))*260;                          // slam in from the right
+        const sm = Math.max(0, 1-p)*16;                     // smear that settles
+        c.firstChild.style.transform = `translateX(${x.toFixed(1)}px)`;
+        c.firstChild.style.filter = sm>0.6 ? `blur(${sm.toFixed(1)}px)` : 'none';
+        c.firstChild.style.opacity = win(t,s0,s0+0.12);
+      });
+      root.style.opacity = out;
+      root.style.transform = `translateX(${((1-out)*-70).toFixed(1)}px)`;
+
+    } else if (V===3) {
+      [...$('#v3 .txt').children].forEach((c,i)=>{
+        const s0 = 0.06 + i*0.10, p = eo(win(t,s0,s0+0.42));
+        c.firstChild.style.transform = `translateY(${((1-p)*98).toFixed(1)}px)`;
+      });
+      $('#v3 .kick').style.opacity = win(t,0.02,0.20);
+      $('#v3 .kick').style.letterSpacing = (0.34 + (1-eo(win(t,0.02,0.5)))*0.5).toFixed(3)+'em';
+      const rw = eo(win(t,0.20,0.56));
+      $('#v3 .rule').style.transform = `scaleX(${rw.toFixed(3)})`;
+      $('#v3 .rule').style.transformOrigin = 'left';
+      root.style.opacity = out;
+
+    } else if (V===4) {
+      const tab = back(c01(win(t,0.04,0.34)));
+      $('#v4 .tab').style.transform = `translateY(${((1-tab)*-64).toFixed(1)}px)`;
+      $('#v4 .tab').style.opacity = win(t,0.04,0.16);
+      const bw = eo(win(t,0.10,0.52));
+      $('#v4 .bar').style.transform = `scaleX(${bw.toFixed(3)})`;
+      $('#v4 .bar').style.transformOrigin = 'left';
+      $('#v4 .scrim').style.opacity = eo(win(t,0.14,0.44));
+      [...$('#v4 .txt').children].forEach((c,i)=>{
+        const s0 = 0.22 + i*0.09, p = eo(win(t,s0,s0+0.38));
+        c.firstChild.style.transform = `translateY(${((1-p)*90).toFixed(1)}px)`;
+      });
+      root.style.opacity = out;
+
+    } else {
+      const pl = eo(win(t,0.02,0.34));
+      $('#v5 .plate').style.transform = `scaleX(${pl.toFixed(3)})`;
+      $('#v5 .plate').style.transformOrigin = 'left';
+      const dr = eo(win(t,0.14,0.62));                      // the road draws itself
+      const L = geo.len || 300;
+      $('#v5road').style.strokeDasharray = L;
+      $('#v5road').style.strokeDashoffset = L*(1-dr);
+      $('#v5ghost').style.opacity = win(t,0.10,0.30);
+      const pin = win(t,0.56,0.74);                          // pin lands when the road arrives
+      $('#v5pin').setAttribute('r', (11*eo(pin)).toFixed(2));
+      const ring = win(t,0.58,0.86);
+      $('#v5ring').setAttribute('r', (10 + ring*46).toFixed(1));
+      $('#v5ring').style.opacity = (1-ring)*0.9;
+      [...$('#v5 .txt').children].forEach((c,i)=>{
+        const s0 = 0.30 + i*0.085, p = eo(win(t,s0,s0+0.36));
+        c.firstChild.style.transform = `translateY(${((1-p)*84).toFixed(1)}px)`;
+        c.firstChild.style.opacity = win(t,s0,s0+0.14);
+      });
+      root.style.opacity = out;
+    }
+  }
+</script>

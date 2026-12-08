@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- Neutral placeholder for a product mark. Fetch the real one at render time. -->
+  <rect width="200" height="200" rx="44" fill="#1A1A1F"/>
+  <circle cx="100" cy="100" r="46" fill="none" stroke="#60A5FA" stroke-width="12"/>
+  <circle cx="100" cy="100" r="12" fill="#60A5FA"/>
+</svg>

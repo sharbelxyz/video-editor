@@ -1,0 +1,108 @@
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 2340px; height: 690px; background: transparent; overflow: hidden; }
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #wrap { position: absolute; inset: 0; }
+  #plate {
+    position: absolute; left: 0; top: 30px;
+    width: 1120px; height: 340px;
+    background: linear-gradient(101deg, rgba(5,4,4,.95) 0%, rgba(5,4,4,.88) 58%, rgba(5,4,4,0) 100%);
+    backdrop-filter: blur(13px);
+  }
+  #rule {
+    position: absolute; left: 0; top: 62px; width: 8px; height: 0;
+    background: #3B82F6; box-shadow: 0 0 26px rgba(201,3,2,.68);
+  }
+  #quote {
+    position: absolute; left: 48px; top: 62px; width: 1010px;
+    font-size: 58px; line-height: 76px; letter-spacing: -.026em;
+    font-weight: 650; color: #FAFAFA;
+  }
+  .w { display: inline-block; opacity: 0; }
+  .accent { color: #60A5FA; }
+  /* the diagonal hatch, fading out to the left */
+  #hatch {
+    position: absolute; left: 0; top: 30px; width: 1120px; height: 340px;
+    background: repeating-linear-gradient(114deg,
+                rgba(201,3,2,.18) 0 2px, rgba(201,3,2,0) 2px 10px);
+    -webkit-mask-image: linear-gradient(96deg, transparent 36%, #000 100%);
+            mask-image: linear-gradient(96deg, transparent 36%, #000 100%);
+  }
+  #stage { position: absolute; left: 0; top: 0;
+           transform: scale(1.5); transform-origin: 0 0; }
+</style>
+
+<div id="stage"><div id="wrap">
+  <div id="plate"></div>
+  <div id="hatch"></div>
+  <div id="rule"></div>
+  <div id="quote"></div>
+</div></div>
+
+<script>
+  const E = {
+    wrap: document.getElementById('wrap'),
+    plate: document.getElementById('plate'),
+    rule: document.getElementById('rule'),
+    quote: document.getElementById('quote'),
+    hatch: document.getElementById('hatch'),
+  };
+  let CFG = { text: '', accent: '', dur: 4.0 };
+  let WORDS = [];
+
+  function setup(cfg) {
+    CFG = Object.assign({ text: '', accent: '', dur: 4.0 }, cfg);
+    const clean = s => s.toLowerCase().replace(/[^a-z]/g, '');
+    const acc = (CFG.accent || '').split(' ').map(clean).filter(Boolean);
+    E.quote.innerHTML = '';
+    WORDS = [];
+    // "|" is a hard line break, the same convention the section cards use for
+    // their titles. Without this the pipe renders as a literal character in the
+    // middle of the sentence, which reads as a typo on screen.
+    CFG.text.split('|').forEach((line, li) => {
+      if (li) E.quote.appendChild(document.createElement('br'));
+      line.trim().split(/\s+/).filter(Boolean).forEach(w => {
+        const s = document.createElement('span');
+        s.className = 'w' + (acc.includes(clean(w)) ? ' accent' : '');
+        s.textContent = w;
+        E.quote.appendChild(s);
+        E.quote.appendChild(document.createTextNode(' '));
+        WORDS.push(s);
+      });
+    });
+    // plate hugs the text block
+    const h = E.quote.offsetHeight;
+    E.plate.style.height = (h + 66) + 'px';
+    E.hatch.style.height = (h + 66) + 'px';
+    E.rule.dataset.full = h + 8;
+  }
+
+  const eo = t => 1 - Math.pow(1 - t, 3);
+  const clamp01 = t => Math.max(0, Math.min(1, t));
+  const win = (t, a, b) => clamp01((t - a) / (b - a));
+
+  function render(t) {
+    const D = CFG.dur;
+    const out = eo(win(t, D - 0.58, D));
+    E.wrap.style.opacity = Math.min(eo(win(t, 0, 0.3)), 1 - out);
+    E.wrap.style.transform = `translateY(${(1 - eo(win(t, 0, 0.5))) * 22 + out * 12}px)`;
+
+    const pw = eo(win(t, 0.02, 0.58));
+    E.plate.style.clipPath = `inset(0 ${(1 - pw) * 100}% 0 0)`;
+    E.hatch.style.clipPath = `inset(0 ${(1 - pw) * 100}% 0 0)`;
+    E.rule.style.height = (eo(win(t, 0.08, 0.62)) * (+E.rule.dataset.full || 200)) + 'px';
+
+    // words rise in sequence
+    WORDS.forEach((s, i) => {
+      const a = 0.26 + i * 0.032;
+      const p = eo(win(t, a, a + 0.42));
+      s.style.opacity = p;
+      s.style.transform = `translateY(${(1 - p) * 18}px)`;
+    });
+  }
+  window.setup = setup;
+  window.render = render;
+</script>

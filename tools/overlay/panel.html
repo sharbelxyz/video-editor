@@ -1,0 +1,167 @@
+<style>
+  /* A side panel: a list that builds beside the speaker instead of replacing
+     them. Use this wherever the line is an enumeration ("some sites need
+     login, some need cookies, some need a browser session") - a full-frame
+     scene there would cut away from a face that is mid-sentence.
+
+     Authored at 4K pixel scale (this canvas drops straight into a 3840x2160
+     frame at the plan's x/y), so the numbers look large.
+
+     It lives in the LOWER THIRD, sharing the section cards' anchor. An earlier
+     version sat in the right of frame next to the speaker, which is unsafe: an
+     auto-framing camera pans and zooms while tracking, so a panel that clears
+     the head at second 4 covers the eyes at second 8. In a talking-head frame
+     the face is never in the bottom quarter, so the bottom quarter cannot
+     cover it - whatever the camera does.
+
+     Width is held to 1240 so that in the tightest framing the plate also stops
+     short of the jaw horizontally, rather than letting its translucent right
+     edge sit over a beard.
+
+     Deterministic render(t). No CSS animations. */
+  :root {
+    --ink: #0E0E10; --accent: #3B82F6; --accent-deep: #1D4ED8;
+    --accent-lit: #60A5FA; --paper: #FAFAFA; --mute: rgba(250,250,250,.55);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1300px; height: 880px; background: transparent; overflow: hidden; }
+  body { font-family: "Inter", -apple-system, "Helvetica Neue", sans-serif;
+         -webkit-font-smoothing: antialiased; }
+
+  #wrap { position: absolute; left: 0; top: 0; width: 1300px; height: 880px; }
+
+  #blob {
+    position: absolute; left: -160px; top: -140px; width: 820px; height: 780px;
+    background: radial-gradient(54% 50% at 46% 46%,
+                rgba(201,3,2,.42) 0%, rgba(145,4,4,.16) 50%, rgba(145,4,4,0) 76%);
+  }
+  #plate {
+    position: absolute; left: 0; top: 0; width: 1240px; height: 100%;
+    background: linear-gradient(101deg,
+                rgba(5,4,4,.95) 0%, rgba(5,4,4,.91) 64%, rgba(5,4,4,.74) 100%);
+    backdrop-filter: blur(16px);
+  }
+  #hatch {
+    position: absolute; left: 0; top: 0; width: 1240px; height: 100%;
+    background: repeating-linear-gradient(114deg,
+                rgba(201,3,2,.17) 0 3px, rgba(201,3,2,0) 3px 13px);
+    -webkit-mask-image: linear-gradient(96deg, transparent 32%, #000 100%);
+            mask-image: linear-gradient(96deg, transparent 32%, #000 100%);
+  }
+  /* the rule runs along the TOP here, not the side: a vertical panel with a
+     vertical bar reads as a second column */
+  #bar { position: absolute; left: 0; top: 0; height: 10px; width: 0; background: var(--accent);
+         box-shadow: 0 0 34px rgba(201,3,2,.7); }
+
+  #eyebrow {
+    position: absolute; left: 54px; top: 46px; width: 1130px;
+    font-size: 34px; letter-spacing: .30em; text-transform: uppercase;
+    color: var(--accent-lit); font-weight: 700; line-height: 48px;
+  }
+  #rows { position: absolute; left: 54px; top: 132px; width: 1136px; }
+  .r { position: relative; display: flex; align-items: flex-start; gap: 30px;
+       padding: 17px 0 19px 0; }
+  .r .dot { flex: none; width: 16px; height: 16px; margin-top: 20px; background: var(--accent); }
+  .r .tx  { font-size: 52px; line-height: 62px; font-weight: 620;
+            color: var(--paper); letter-spacing: -.012em; }
+  .r .ln  { position: absolute; left: 0; bottom: 0; height: 2px; width: 0;
+            background: rgba(250,250,250,.13); }
+  /* struck rows: for "here is what you do by hand today" lists */
+  .r .st  { position: absolute; left: 46px; top: 44px; height: 6px; width: 0;
+            background: var(--accent-lit); }
+
+  /* a red field, for the "what I would NOT do" kind of list */
+  body.warn #plate { background: linear-gradient(168deg,
+                     rgba(168,3,2,.96) 0%, rgba(126,2,1,.93) 62%, rgba(126,2,1,.78) 100%); }
+  body.warn #hatch { background: repeating-linear-gradient(114deg,
+                     rgba(0,0,0,.24) 0 3px, rgba(0,0,0,0) 3px 13px); }
+  body.warn #bar      { background: var(--paper); box-shadow: 0 0 34px rgba(255,255,255,.45); }
+  body.warn #eyebrow  { color: #FFD8D6; }
+  body.warn #blob     { background: radial-gradient(54% 50% at 46% 46%,
+                        rgba(0,0,0,.40) 0%, rgba(0,0,0,0) 74%); }
+  body.warn .r .dot   { background: var(--paper); }
+  body.warn .r .ln    { background: rgba(255,255,255,.22); }
+  body.warn .r .st    { background: var(--paper); }
+</style>
+
+<div id="wrap">
+  <div id="blob"></div>
+  <div id="plate"></div>
+  <div id="hatch"></div>
+  <div id="bar"></div>
+  <div id="eyebrow"></div>
+  <div id="rows"></div>
+</div>
+
+<script>
+  const E = {
+    wrap: document.getElementById('wrap'),
+    blob: document.getElementById('blob'),
+    plate: document.getElementById('plate'),
+    hatch: document.getElementById('hatch'),
+    bar: document.getElementById('bar'),
+    eyebrow: document.getElementById('eyebrow'),
+    rows: document.getElementById('rows'),
+  };
+  let CFG = {}, R = [];
+
+  function setup(cfg) {
+    CFG = Object.assign({ eyebrow: '', rows: [], beats: [], dur: 8.0,
+                          mode: '', strike: false }, cfg);
+    document.body.className = CFG.mode === 'warn' ? 'warn' : '';
+    E.eyebrow.textContent = CFG.eyebrow;
+    E.rows.innerHTML = CFG.rows.map(t => `
+      <div class="r"><i class="dot"></i><span class="tx">${
+        String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span>
+        <i class="ln"></i>${CFG.strike ? '<i class="st"></i>' : ''}</div>`).join('');
+    R = Array.from(E.rows.children);
+
+    // the plate ends just below the last row rather than running to the canvas
+    // floor, so a three-row panel is not a tall empty box
+    const h = Math.min(880, 132 + E.rows.offsetHeight + 46);
+    E.plate.style.height = h + 'px';
+    E.hatch.style.height = h + 'px';
+  }
+
+  const eo = t => 1 - Math.pow(1 - t, 3);
+  const c01 = t => Math.max(0, Math.min(1, t));
+  const win = (t, a, b) => c01((t - a) / (b - a));
+  const B = (i, fb) => (CFG.beats && CFG.beats[i] != null ? CFG.beats[i] : fb);
+
+  function render(t) {
+    const D = CFG.dur;
+    const out = eo(win(t, D - 0.46, D));
+
+    E.wrap.style.opacity = Math.min(1, eo(win(t, 0, 0.24)) * 1.25) * (1 - out * 0.98);
+    E.wrap.style.transform = `translateY(${(1 - eo(win(t, 0, 0.52))) * 30 + out * 18}px)`;
+
+    // plate wipes down from the top rule, and back up on the way out
+    const pw = eo(win(t, 0.0, 0.44)) * (1 - out);
+    E.plate.style.clipPath = `inset(0 ${(1 - pw) * 100}% 0 0)`;
+    E.hatch.style.clipPath = `inset(0 ${(1 - pw) * 100}% 0 0)`;
+    E.bar.style.width = (eo(win(t, 0.0, 0.50)) * 1240) + 'px';
+
+    E.blob.style.opacity = eo(win(t, 0.06, 0.62)) * (1 - out);
+    E.blob.style.transform = `scale(${0.9 + eo(win(t, 0, 0.9)) * 0.1})`;
+
+    E.eyebrow.style.opacity = eo(win(t, 0.14, 0.52));
+    E.eyebrow.style.transform = `translateY(${(1 - eo(win(t, 0.14, 0.60))) * -14}px)`;
+
+    R.forEach((el, i) => {
+      const a = B(i, 0.44 + i * 0.52);
+      const p = eo(win(t, a, a + 0.46));
+      el.style.opacity = p;
+      el.style.transform = `translateX(${(1 - p) * 30}px)`;
+      el.querySelector('.ln').style.width = (eo(win(t, a + 0.08, a + 0.70)) * 100) + '%';
+      const st = el.querySelector('.st');
+      if (st) {
+        // everything strikes together near the end: the point is the whole
+        // list being replaced, not each item failing on its own
+        const k = eo(win(t, D - 1.60 + i * 0.09, D - 1.20 + i * 0.09));
+        st.style.width = `calc(${k * 100}% - ${k * 60}px)`;
+      }
+    });
+  }
+  window.setup = setup;
+  window.render = render;
+</script>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- Neutral placeholder. Replace with the presenter's own avatar at setup. -->
+  <circle cx="100" cy="100" r="100" fill="#24242B"/>
+  <circle cx="100" cy="78" r="34" fill="#4A4A55"/>
+  <path d="M28 186a72 72 0 0 1 144 0z" fill="#4A4A55"/>
+</svg>

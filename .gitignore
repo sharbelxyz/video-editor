@@ -1,0 +1,41 @@
+# Rendered output and working files. None of this belongs in the repo.
+work/
+out/
+raw/
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.aac
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.srt
+
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets. Never commit these.
+.env
+.env.*
+*.key
+*.pem
+credentials.json
+token.json
+
+# Editor and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Backups
+*.bak
+*.bak-*
+*.pre-*
+.backups/

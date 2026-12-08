@@ -1,0 +1,553 @@
+<style>
+  /* Full-frame scenes in the PLACEHOLDER brand: near-black ink, one accent,
+     Inter Black for headlines, the diagonal hatch and
+     organic red blob as the only texture.
+
+     Every scene is a pure function of t so Chromium can be stepped frame by
+     frame. No CSS animations, no transitions - they are not reproducible.
+     Scenes hard-cut in and out; fading a full-frame graphic reads as a mistake. */
+  :root {
+    --ink: #0E0E10; --surface: #1A1A1F;
+    --accent: #3B82F6; --accent-deep: #1D4ED8; --accent-lit: #60A5FA;
+    --paper: #FAFAFA; --mute: rgba(250,250,250,.46);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ink); }
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased; color: var(--paper);
+  }
+  .head { font-family: "Inter", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+          font-weight: 900; text-transform: uppercase; letter-spacing: -.012em; }
+
+  /* shared background furniture */
+  #bg { position: absolute; inset: 0; }
+  #blob {
+    position: absolute; left: -280px; top: -220px; width: 1260px; height: 1080px;
+    background: radial-gradient(52% 46% at 44% 48%,
+                rgba(201,3,2,.42) 0%, rgba(145,4,4,.18) 48%, rgba(145,4,4,0) 76%);
+  }
+  #blob2 {
+    position: absolute; right: -340px; bottom: -300px; width: 1100px; height: 940px;
+    background: radial-gradient(50% 46% at 50% 50%,
+                rgba(145,4,4,.26) 0%, rgba(145,4,4,0) 72%);
+  }
+  #hatch {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(114deg,
+                rgba(201,3,2,.13) 0 3px, rgba(201,3,2,0) 3px 13px);
+    -webkit-mask-image: radial-gradient(70% 70% at 78% 26%, #000 0%, transparent 78%);
+            mask-image: radial-gradient(70% 70% at 78% 26%, #000 0%, transparent 78%);
+  }
+  #vig { position: absolute; inset: 0;
+         background: radial-gradient(78% 74% at 50% 46%, transparent 40%, rgba(0,0,0,.62) 100%); }
+
+  .scene { position: absolute; inset: 0; display: none; }
+  .scene.on { display: block; }
+
+  /* ---- shared row furniture ---------------------------------------------- */
+  .rows { position: absolute; left: 190px; top: 0; width: 1560px; }
+  .row  { position: relative; height: 132px; display: flex; align-items: center; gap: 40px; }
+  .num  { font-family: "Inter", system-ui, sans-serif; font-weight: 900;
+          font-size: 40px; color: var(--accent-lit); width: 74px; flex: none;
+          letter-spacing: .02em; }
+  .lbl  { font-family: "Inter", system-ui, sans-serif; font-weight: 900;
+          font-size: 66px; letter-spacing: -.014em; text-transform: uppercase;
+          white-space: nowrap; }
+  /* a fixed-width card must be allowed to wrap, or a long line runs straight
+     out of its own box - which is invisible in a still of the SHORT line */
+  .fcard .lbl { white-space: normal; }
+  .rowRule { position: absolute; left: 0; bottom: 0; height: 2px; width: 0;
+             background: rgba(250,250,250,.16); }
+  .tick { position: absolute; right: 8px; width: 52px; height: 52px; flex: none; }
+
+  .eyebrow { position: absolute; left: 190px; font-size: 26px; letter-spacing: .40em;
+             text-transform: uppercase; color: var(--accent-lit); font-weight: 700;
+             white-space: nowrap; }
+  .kicker  { position: absolute; left: 190px; font-size: 24px; letter-spacing: .34em;
+             text-transform: uppercase; color: var(--mute); font-weight: 600; }
+
+  /* ---- Hermes hook scene furniture --------------------------------------- */
+  .stk    { font-size:18px; letter-spacing:.26em; text-transform:uppercase;
+            color:var(--accent-lit); font-weight:700; }
+  .stRule { height:2px; background:rgba(250,250,250,.14); margin:26px 0 24px; width:0; }
+  .stbody { font-size:25px; line-height:56px; color:rgba(250,250,250,.80); }
+  .tgl    { display:inline-block; width:20px; height:20px; margin-right:14px;
+            border:2px solid rgba(250,250,250,.30); vertical-align:middle; }
+  .tgl.on { background:var(--accent-lit); border-color:var(--accent-lit); }
+  .pfrow  { display:flex; align-items:center; gap:40px; height:186px;
+            border-bottom:2px solid rgba(250,250,250,.12); }
+  .pfname { font-size:54px; width:400px; flex:none; }
+  .pfchips{ display:flex; gap:16px; flex-wrap:wrap; }
+  .pfrow:last-child { border-bottom:none; }
+  .pfc    { padding:16px 26px; border:2px solid rgba(201,3,2,.50);
+            background:rgba(201,3,2,.10); font-size:28px; font-weight:600; white-space:nowrap; }
+  .lychip { padding:22px 34px; border:2px solid rgba(250,250,250,.16);
+            background:var(--surface); font-size:34px; font-weight:700; white-space:nowrap; }
+</style>
+
+<div id="bg"><div id="blob"></div><div id="blob2"></div><div id="hatch"></div><div id="vig"></div></div>
+
+<!-- 1. what your AI already does well ------------------------------------- -->
+<div class="scene" id="s_capabilities">
+  <div class="eyebrow" style="top:214px">Right now your AI can</div>
+  <div class="rows" style="top:300px">
+    <div class="row"><span class="num">01</span><span class="lbl">Write code</span>
+      <div class="rowRule"></div><svg class="tick" viewBox="0 0 52 52"><path d="M8 27l11 11L44 14" fill="none" stroke="#FAFAFA" stroke-width="6" stroke-linecap="square"/></svg></div>
+    <div class="row"><span class="num">02</span><span class="lbl">Build entire websites</span>
+      <div class="rowRule"></div><svg class="tick" viewBox="0 0 52 52"><path d="M8 27l11 11L44 14" fill="none" stroke="#FAFAFA" stroke-width="6" stroke-linecap="square"/></svg></div>
+    <div class="row"><span class="num">03</span><span class="lbl">Think through anything</span>
+      <div class="rowRule"></div><svg class="tick" viewBox="0 0 52 52"><path d="M8 27l11 11L44 14" fill="none" stroke="#FAFAFA" stroke-width="6" stroke-linecap="square"/></svg></div>
+  </div>
+</div>
+
+<!-- 2. ...and cannot see any of this -------------------------------------- -->
+<div class="scene" id="s_blind">
+  <div class="eyebrow" style="top:180px">Ask it what people are saying right now</div>
+  <div id="tiles" style="position:absolute;left:150px;top:300px;display:flex;gap:18px"></div>
+  <div id="sweep" style="position:absolute;left:0;top:270px;width:150px;height:330px;
+       background:linear-gradient(90deg,rgba(201,3,2,0),rgba(201,3,2,.55),rgba(255,61,51,.9),rgba(201,3,2,0));
+       opacity:0"></div>
+  <div id="stamp" class="head" style="position:absolute;left:190px;top:700px;font-size:150px;
+       color:var(--accent-lit);opacity:0">No access</div>
+
+</div>
+
+<!-- 3. the three ways it fails ------------------------------------------- -->
+<div class="scene" id="s_failures">
+  <div class="eyebrow" style="top:170px">So it does one of three things</div>
+  <div id="fcards" style="position:absolute;left:190px;top:270px"></div>
+</div>
+
+<!-- 4. the tool ---------------------------------------------------------- -->
+<div class="scene" id="s_stars">
+  <div id="repo" style="position:absolute;left:190px;top:210px;width:1000px">
+    <div class="kicker" style="position:static;left:0">Open source · free</div>
+    <div class="head" id="repoName" style="font-size:112px;margin-top:16px;white-space:nowrap">agent-reach</div>
+    <div style="display:flex;align-items:flex-end;gap:26px;margin-top:34px">
+      <div class="head" id="starN" style="font-size:104px;color:var(--accent-lit)">0</div>
+      <div style="font-size:30px;letter-spacing:.24em;text-transform:uppercase;
+                  color:var(--mute);font-weight:600;padding-bottom:22px">GitHub stars</div>
+    </div>
+    <div id="repoRule" style="height:2px;width:0;background:var(--accent);margin-top:30px"></div>
+  </div>
+  <div class="kicker" id="worksWith" style="top:672px;opacity:0">Works with</div>
+  <div id="chips" style="position:absolute;left:190px;top:738px;display:flex;flex-wrap:wrap;gap:22px"></div>
+</div>
+
+<!-- 5. what the video covers --------------------------------------------- -->
+<div class="scene" id="s_agenda">
+  <div class="eyebrow" style="top:118px">In this video</div>
+  <div id="ag" style="position:absolute;left:190px;top:206px;width:1560px"></div>
+</div>
+
+
+<!-- ===== Hermes hook scenes ============================================== -->
+
+<!-- H1. it lives on your desktop, and in Telegram ------------------------- -->
+<div class="scene" id="s_desk">
+  <div class="eyebrow" style="top:132px">It lives where you already work</div>
+
+  <div id="dk_win" style="position:absolute;left:150px;top:230px;width:1040px;height:560px;background:var(--surface);border:2px solid rgba(250,250,250,.14)">
+    <div style="height:70px;border-bottom:2px solid rgba(250,250,250,.10);
+                display:flex;align-items:center;padding:0 28px;gap:12px">
+      <span style="width:14px;height:14px;background:var(--accent)"></span>
+      <span style="width:14px;height:14px;background:rgba(250,250,250,.20)"></span>
+      <span style="width:14px;height:14px;background:rgba(250,250,250,.20)"></span>
+      <span class="head" style="font-size:24px;letter-spacing:.20em;margin-left:22px">HERMES DESKTOP</span>
+    </div>
+    <div style="display:flex;height:486px">
+      <div style="width:330px;border-right:2px solid rgba(250,250,250,.10);padding:26px 24px">
+        <div style="font-size:19px;letter-spacing:.26em;text-transform:uppercase;
+                    color:var(--mute);font-weight:700;margin-bottom:22px">Sessions</div>
+        <div class="dkrow" style="padding:16px 18px;background:rgba(201,3,2,.16);
+             border-left:5px solid var(--accent-lit);font-size:27px;margin-bottom:12px">Morning brief</div>
+        <div class="dkrow" style="padding:16px 18px;font-size:27px;color:rgba(250,250,250,.62);margin-bottom:12px">Competitor scan</div>
+        <div class="dkrow" style="padding:16px 18px;font-size:27px;color:rgba(250,250,250,.62);margin-bottom:12px">Inbox triage</div>
+        <div class="dkrow" style="padding:16px 18px;font-size:27px;color:rgba(250,250,250,.62)">Repo cleanup</div>
+      </div>
+      <div style="flex:1;padding:34px">
+        <div class="dkline" style="font-size:22px;letter-spacing:.24em;text-transform:uppercase;
+             color:var(--mute);font-weight:700;margin-bottom:24px">You</div>
+        <div class="dkline" style="font-size:32px;line-height:46px;margin-bottom:36px">
+          Draft my replies.<br>Wait for my approval.</div>
+        <div class="dkline" style="display:inline-block;padding:13px 22px;
+             border:2px solid rgba(201,3,2,.55);background:rgba(201,3,2,.10);
+             font-size:24px;font-weight:700">claude-opus-5</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dk_tg" style="position:absolute;left:1256px;top:296px;width:514px;height:388px;background:var(--surface);border:2px solid rgba(250,250,250,.14)">
+    <div style="height:70px;border-bottom:2px solid rgba(250,250,250,.10);
+                display:flex;align-items:center;padding:0 26px">
+      <span class="head" style="font-size:24px;letter-spacing:.20em">TELEGRAM</span>
+    </div>
+    <div style="padding:28px 26px">
+      <div id="tg_a" style="background:rgba(250,250,250,.07);padding:20px 22px;
+           font-size:26px;line-height:38px;margin-bottom:20px">Scan my competitors. What should I film?</div>
+      <div id="tg_b" style="background:rgba(201,3,2,.16);border-left:5px solid var(--accent-lit);
+           padding:20px 22px;font-size:26px;line-height:38px">Three uploads still gaining views. Evidence below.</div>
+    </div>
+  </div>
+</div>
+
+<!-- H2. it remembers how you work ---------------------------------------- -->
+<div class="scene" id="s_mem">
+  <div class="eyebrow" style="top:196px">And it remembers how you work</div>
+  <div style="position:absolute;left:150px;top:298px;display:flex;gap:40px">
+    <div class="memcard" style="width:790px;height:384px;background:var(--surface);border:2px solid rgba(250,250,250,.14);padding:36px 38px">
+      <div class="head" style="font-size:48px;color:var(--accent-lit)">USER.md</div>
+      <div style="height:2px;background:rgba(250,250,250,.14);margin:26px 0 30px"></div>
+      <div style="font-size:29px;line-height:58px;color:rgba(250,250,250,.82)">
+        Compact replies, proof first<br>Ship it, do not ask twice<br>Never write like a brochure</div>
+    </div>
+    <div class="memcard" style="width:790px;height:384px;background:var(--surface);border:2px solid rgba(250,250,250,.14);padding:36px 38px">
+      <div class="head" style="font-size:48px;color:var(--accent-lit)">MEMORY.md</div>
+      <div style="height:2px;background:rgba(250,250,250,.14);margin:26px 0 30px"></div>
+      <div style="font-size:29px;line-height:58px;color:rgba(250,250,250,.82)">
+        Renders 4K on the studio box<br>Brand red is #3B82F6<br>Verify before every handover</div>
+    </div>
+  </div>
+</div>
+
+<!-- H3. skills, tools, cron, subagents ------------------------------------ -->
+<div class="scene" id="s_stack">
+  <div class="eyebrow" style="top:150px">Then it starts doing the work</div>
+  <div style="position:absolute;left:150px;top:238px;display:flex;gap:33px">
+
+    <div class="stcard" style="width:380px;height:452px;background:var(--surface);border:2px solid rgba(250,250,250,.14);padding:30px 28px">
+      <div class="stk">Skills</div>
+      <div class="head" style="font-size:36px;margin-top:14px;line-height:44px">REPEATABLE<br>PROCEDURES</div>
+      <div class="stRule"></div>
+      <div class="stbody">research-competitors<br>write-script<br>make-thumbnail</div>
+    </div>
+
+    <div class="stcard" style="width:380px;height:452px;background:var(--surface);border:2px solid rgba(250,250,250,.14);padding:30px 28px">
+      <div class="stk">Tools</div>
+      <div class="head" style="font-size:36px;margin-top:14px;line-height:44px">ACTS ON<br>THE WORLD</div>
+      <div class="stRule"></div>
+      <div class="stbody">
+        <span class="tgl on"></span>read files<br>
+        <span class="tgl on"></span>run terminal<br>
+        <span class="tgl"></span>send email</div>
+    </div>
+
+    <div class="stcard" style="width:380px;height:452px;background:var(--surface);border:2px solid rgba(250,250,250,.14);padding:30px 28px">
+      <div class="stk">Scheduled jobs</div>
+      <div class="head" style="font-size:36px;margin-top:14px;line-height:44px">ALREADY<br>DONE</div>
+      <div class="stRule"></div>
+      <div class="stbody"><b>08:00</b>&nbsp; morning brief<br><b>hourly</b>&nbsp; inbox scan<br><b>daily</b>&nbsp; rival uploads</div>
+    </div>
+
+    <div class="stcard" style="width:380px;height:452px;background:var(--surface);border:2px solid rgba(250,250,250,.14);padding:30px 28px">
+      <div class="stk">Subagents</div>
+      <div class="head" style="font-size:36px;margin-top:14px;line-height:44px">SPLITS<br>THE JOB</div>
+      <div class="stRule"></div>
+      <div class="stbody">transcripts<br>keyword demand<br>my pipeline</div>
+    </div>
+  </div>
+</div>
+
+<!-- H4. specialist profiles ----------------------------------------------- -->
+<div class="scene" id="s_prof">
+  <div class="eyebrow" style="top:168px">One assistant becomes a small team</div>
+  <div style="position:absolute;left:150px;top:272px;width:1620px">
+    <div class="pfrow">
+      <div class="head pfname">CODING</div>
+      <div class="pfchips"><span class="pfc">its own repos</span><span class="pfc">deploy rules</span><span class="pfc">own keys</span></div>
+    </div>
+    <div class="pfrow">
+      <div class="head pfname">YOUTUBE</div>
+      <div class="pfchips"><span class="pfc">my voice</span><span class="pfc">rival transcripts</span><span class="pfc">filming prefs</span></div>
+    </div>
+    <div class="pfrow">
+      <div class="head pfname">BUSINESS</div>
+      <div class="pfchips"><span class="pfc">clients</span><span class="pfc">inbox</span><span class="pfc">approval gates</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- H5. the payoff --------------------------------------------------------- -->
+<div class="scene" id="s_layer">
+  <div class="eyebrow" style="top:150px">All of it, one system</div>
+  <div id="ly_chips" style="position:absolute;left:150px;top:232px;width:1620px;
+       display:flex;flex-wrap:wrap;gap:18px"></div>
+  <div id="ly_rule" style="position:absolute;left:150px;top:566px;height:4px;width:0;background:var(--accent)"></div>
+  <div class="head" id="ly_head" style="position:absolute;left:150px;top:626px;
+       font-size:148px;line-height:150px">AN OPERATING<br>LAYER</div>
+</div>
+
+<script>
+  const eo  = t => 1 - Math.pow(1 - t, 3);
+  const eio = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+  const c01 = t => Math.max(0, Math.min(1, t));
+  const win = (t, a, b) => c01((t - a) / (b - a));
+  const $  = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+
+  const PLATFORMS = ['X', 'Reddit', 'TikTok', 'GitHub', 'Niche forums'];
+  const FAILS = [
+    ['01', 'It cannot access it', false],
+    ['02', 'It gives you something outdated', false],
+    ['03', 'It pretends it searched', true],      // the punchline gets the red fill
+  ];
+  const AGENTS = ['Hermes', 'Claude Code', 'Cursor', 'OpenClaw', 'Any LLM'];
+  const AGENDA = [
+    ['01', 'What agent-reach is', false],
+    ['02', 'Why your LLM is still blind', false],
+    ['03', 'How to connect it', false],
+    ['04', 'Three real workflows', false],
+    ['05', 'How to not get banned', true],       // callback to the cold open
+  ];
+
+
+  const HERMES_SURFACES = ['Desktop', 'Telegram', 'CLI', 'Memory', 'Skills',
+                           'Tools', 'Scheduled jobs', 'Subagents', 'Profiles'];
+  function buildHermes() {
+    const el = document.getElementById('ly_chips');
+    if (el) el.innerHTML = HERMES_SURFACES.map(s =>
+      `<div class="lychip">${s}</div>`).join('');
+  }
+
+  function build() {
+    $('#tiles').innerHTML = PLATFORMS.map(p => `
+      <div class="tile" style="position:relative;padding:28px 32px;background:var(--surface);
+           border:2px solid rgba(250,250,250,.13)">
+        <div class="head" style="font-size:44px;white-space:nowrap">${p}</div>
+        <div class="strike" style="position:absolute;left:16px;top:50%;height:6px;
+             background:var(--accent-lit);width:0"></div>
+      </div>`).join('');
+
+    $('#fcards').innerHTML = FAILS.map(([n, txt, hot]) => `
+      <div class="fcard" style="position:relative;width:1540px;min-height:168px;margin-bottom:28px;
+           background:${hot ? 'rgba(201,3,2,.16)' : 'rgba(24,17,17,.92)'};
+           border-left:12px solid ${hot ? 'var(--accent-lit)' : 'var(--accent-deep)'};
+           display:flex;align-items:center;gap:40px;padding:30px 56px 30px 48px">
+        <span class="num" style="font-size:44px;flex:none;color:${hot ? 'var(--accent-lit)' : 'rgba(250,250,250,.34)'}">${n}</span>
+        <span class="lbl" style="font-size:56px;line-height:66px;white-space:normal">${txt}</span>
+      </div>`).join('');
+
+    $('#chips').innerHTML = AGENTS.map(a => `
+      <div class="chip" style="padding:24px 38px;border:2px solid rgba(201,3,2,.55);
+           background:rgba(201,3,2,.10);font-size:38px;font-weight:700;white-space:nowrap">${a}</div>`).join('');
+
+    const rows = (window.__agendaN || AGENDA.length);
+    $('#ag').innerHTML = AGENDA.slice(0, rows).map(([n, txt, hot]) => `
+      <div class="arow" style="position:relative;height:156px;display:flex;align-items:center;gap:46px;
+           ${hot ? 'background:rgba(201,3,2,.18);padding-left:34px;margin-left:-34px;' : ''}">
+        <span class="num" style="font-size:46px;${hot ? 'color:var(--accent-lit)' : ''}">${n}</span>
+        <span class="lbl" style="font-size:64px">${txt}</span>
+        <div class="rowRule"></div>
+      </div>`).join('');
+  }
+
+  let CFG = { scene: '', dur: 4, beats: [] };
+  // Each element lands on the WORD that introduces it, so cfg.beats carries
+  // offsets measured from the cut's own transcript. Guessed staggers drift out
+  // of step with the voice within a couple of items and read as lag.
+  const B = (i, fallback) => (CFG.beats && CFG.beats[i] != null ? CFG.beats[i] : fallback);
+
+  function setup(cfg) {
+    CFG = Object.assign({ dur: 4, beats: [] }, cfg);
+    $$('.scene').forEach(s => s.classList.remove('on'));
+    if (CFG.scene === 'agenda' && CFG.beats && CFG.beats.length) {
+      window.__agendaN = CFG.beats.length;
+      build();
+    }
+    const el = document.getElementById('s_' + CFG.scene);
+    if (!el) throw new Error('no scene named ' + CFG.scene);
+    el.classList.add('on');
+  }
+
+  // background drifts slowly through every scene so nothing is ever fully static
+  function bg(t) {
+    const p = t / Math.max(CFG.dur, 0.001);
+    $('#blob').style.transform  = `translate(${p * 46}px, ${p * -26}px) scale(${1 + p * .08})`;
+    $('#blob2').style.transform = `translate(${p * -38}px, ${p * 20}px) scale(${1 + p * .06})`;
+    $('#hatch').style.transform = `translateX(${p * -34}px)`;
+  }
+
+  const S = {};
+
+  S.capabilities = t => {
+    $$('#s_capabilities .row').forEach((r, i) => {
+      const a = B(i, 0.14 + i * 0.62);
+      const p = eo(win(t, a, a + 0.70));
+      r.style.opacity = p;
+      r.style.transform = `translateX(${(1 - p) * -44}px)`;
+      r.querySelector('.rowRule').style.width = (eo(win(t, a + 0.10, a + 0.86)) * 100) + '%';
+      // the tick snaps rather than eases: it is a confirmation, not a movement
+      const k = win(t, a + 0.46, a + 0.60);
+      const sc = k < 1 ? 0.4 + eo(k) * 0.72 : 1.12 - eo(win(t, a + 0.60, a + 0.74)) * 0.12;
+      const tk = r.querySelector('.tick');
+      tk.style.opacity = k > 0 ? 1 : 0;
+      tk.style.transform = `scale(${sc})`;
+    });
+  };
+
+  S.blind = t => {
+    const tiles = $$('#s_blind .tile');
+    tiles.forEach((el, i) => {
+      const a = B(i, 0.10 + i * 0.42);
+      const p = eo(win(t, a, a + 0.52));
+      el.style.opacity = p;
+      el.style.transform = `translateY(${(1 - p) * 34}px)`;
+    });
+    // one red scanline crosses the row, and each tile dies as it passes
+    const KILL = CFG.dur - 1.90;          // when the red line starts its pass
+    const sw = win(t, KILL, KILL + 0.90);
+    const sweep = $('#sweep');
+    sweep.style.opacity = sw > 0 && sw < 1 ? 1 : 0;
+    sweep.style.transform = `translateX(${-150 + eio(sw) * 1900}px)`;
+    tiles.forEach((el, i) => {
+      const hit = KILL + 0.10 + i * 0.12;
+      const k = eo(win(t, hit, hit + 0.26));
+      el.querySelector('.strike').style.width = `calc(${k * 100}% - ${k * 32}px)`;
+      el.style.filter = `grayscale(${k}) brightness(${1 - k * 0.52})`;
+      el.style.borderColor = k > .5 ? 'rgba(250,250,250,.06)' : 'rgba(250,250,250,.13)';
+    });
+    // the stamp lands hard, overshoots once, settles
+    const st = win(t, KILL + 0.92, KILL + 1.10);
+    $('#stamp').style.opacity = st > 0 ? 1 : 0;
+    $('#stamp').style.transform =
+      `scale(${st < 1 ? 1.5 - eo(st) * 0.5 : 1 + Math.sin(win(t, KILL + 1.10, KILL + 1.32) * Math.PI) * 0.028})`;
+  };
+
+  S.failures = t => {
+    $$('#s_failures .fcard').forEach((el, i) => {
+      const a = B(i, 0.16 + i * 0.86);
+      const p = eo(win(t, a, a + 0.62));
+      el.style.opacity = p;
+      el.style.transform = `translateX(${(1 - p) * -70}px)`;
+      // the third card pulses once: it is the one that actually stings
+      if (i === 2) {
+        const g = Math.max(0, Math.sin(win(t, a + 0.60, a + 1.30) * Math.PI));
+        el.style.boxShadow = `0 0 ${g * 90}px rgba(201,3,2,${g * .70})`;
+      }
+    });
+  };
+
+  S.stars = t => {
+    const g = $('#repo');
+    g.style.opacity = eo(win(t, 0.06, 0.46));
+    g.style.transform = `translateY(${(1 - eo(win(t, 0.06, 0.60))) * 26}px)`;
+    $('#repoName').style.clipPath =
+      `inset(0 ${(1 - eo(win(t, B(0, 0.14), B(0, 0.14) + 0.72))) * 100}% 0 0)`;
+    // the counter runs up and lands on the number the presenter says
+    const cp = eio(win(t, B(1, 0.70), B(2, 3.10)));
+    const n = Math.round(cp * 61000);
+    $('#starN').textContent = n.toLocaleString('en-US');
+    $('#repoRule').style.width = (eo(win(t, B(2, 3.10), B(2, 3.10) + 1.0)) * 1000) + 'px';
+    $('#worksWith').style.opacity = eo(win(t, B(3, 4.30), B(3, 4.30) + 0.50));
+    $$('#s_stars .chip').forEach((el, i) => {
+      const a = B(4 + i, 4.66 + i * 0.44);
+      const p = eo(win(t, a, a + 0.50));
+      el.style.opacity = p;
+      el.style.transform = `translateY(${(1 - p) * 26}px) scale(${0.94 + p * 0.06})`;
+    });
+  };
+
+  S.agenda = t => {
+    $$('#s_agenda .arow').forEach((el, i) => {
+      const a = B(i, 0.20 + i * 1.34);
+      const p = eo(win(t, a, a + 0.66));
+      el.style.opacity = p;
+      el.style.transform = `translateX(${(1 - p) * -52}px)`;
+      el.querySelector('.rowRule').style.width = (eo(win(t, a + 0.14, a + 0.94)) * 100) + '%';
+    });
+  };
+
+
+  // ---- Hermes hook scenes -------------------------------------------------
+  // Every beat below is measured from the cut's own word timings and passed in
+  // through scenes.json, so each element lands on the word that names it.
+
+  S.desk = t => {
+    const a0 = B(0, 0.0);
+    const p = eo(win(t, a0, a0 + 0.52));
+    const w = $('#dk_win');
+    w.style.opacity = p;
+    w.style.transform = `translateY(${(1 - p) * 38}px)`;
+    $$('#s_desk .dkrow').forEach((el, i) => {
+      const a = a0 + 0.22 + i * 0.09;
+      const q = eo(win(t, a, a + 0.34));
+      el.style.opacity = q;
+      el.style.transform = `translateX(${(1 - q) * -24}px)`;
+    });
+    $$('#s_desk .dkline').forEach((el, i) => {
+      el.style.opacity = eo(win(t, a0 + 0.36 + i * 0.13, a0 + 0.72 + i * 0.13));
+    });
+    // Telegram is a second thing NAMED, so it gets its own entrance on its own
+    // word rather than riding in with the desktop window.
+    const a1 = B(1, 1.60);
+    const g = eo(win(t, a1, a1 + 0.50));
+    const tg = $('#dk_tg');
+    tg.style.opacity = g;
+    tg.style.transform = `translateX(${(1 - g) * 76}px)`;
+    $('#tg_a').style.opacity = eo(win(t, a1 + 0.20, a1 + 0.56));
+    $('#tg_b').style.opacity = eo(win(t, a1 + 0.56, a1 + 0.94));
+  };
+
+  S.mem = t => {
+    $$('#s_mem .memcard').forEach((el, i) => {
+      const a = B(i, i * 0.86);
+      const p = eo(win(t, a, a + 0.52));
+      el.style.opacity = p;
+      el.style.transform = `translateY(${(1 - p) * 32}px)`;
+    });
+  };
+
+  S.stack = t => {
+    $$('#s_stack .stcard').forEach((el, i) => {
+      const a = B(i, i * 1.05);
+      const p = eo(win(t, a, a + 0.46));
+      el.style.opacity = p;
+      el.style.transform = `translateY(${(1 - p) * 36}px)`;
+      el.querySelector('.stRule').style.width =
+        (eo(win(t, a + 0.18, a + 0.74)) * 100) + '%';
+    });
+  };
+
+  S.prof = t => {
+    $$('#s_prof .pfrow').forEach((el, i) => {
+      const a = B(i, 0.14 + i * 0.78);
+      const p = eo(win(t, a, a + 0.50));
+      el.style.opacity = p;
+      el.style.transform = `translateX(${(1 - p) * -46}px)`;
+      el.querySelectorAll('.pfc').forEach((c, j) => {
+        c.style.opacity = eo(win(t, a + 0.26 + j * 0.10, a + 0.62 + j * 0.10));
+      });
+    });
+  };
+
+  S.layer = t => {
+    const chips = $$('#s_layer .lychip');
+    chips.forEach((el, i) => {
+      const a = B(i, 0.06 + i * 0.13);
+      const p = eo(win(t, a, a + 0.40));
+      el.style.opacity = p;
+      el.style.transform = `translateY(${(1 - p) * 24}px)`;
+    });
+    const r = B(chips.length, 1.60);
+    $('#ly_rule').style.width = (eo(win(t, r, r + 0.70)) * 1620) + 'px';
+    const h = B(chips.length + 1, 2.10);
+    const p = eo(win(t, h, h + 0.52));
+    const el = $('#ly_head');
+    el.style.opacity = p;
+    el.style.transform = `translateY(${(1 - p) * 32}px)`;
+  };
+
+  function render(t) {
+    bg(t);
+    const f = S[CFG.scene];
+    if (!f) throw new Error('no renderer for ' + CFG.scene);
+    f(t);
+  }
+
+  build();
+  buildHermes();
+  window.setup = setup;
+  window.render = render;
+  window.SCENE_NAMES = Object.keys(S);
+</script>

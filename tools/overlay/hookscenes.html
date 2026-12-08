@@ -1,0 +1,273 @@
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #08090b; }
+  body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display",
+         "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #f2f3f5; }
+  #bg { position: absolute; inset: 0;
+        background: radial-gradient(1000px 680px at 70% 16%, rgba(91,140,255,.12), transparent 70%),
+                    radial-gradient(760px 520px at 18% 88%, rgba(91,140,255,.06), transparent 70%),
+                    #08090b; }
+  #grid { position: absolute; inset: 0; opacity: .26;
+    background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 104px 104px;
+    mask-image: radial-gradient(circle at 50% 46%, #000 14%, transparent 74%); }
+  .scene { position: absolute; inset: 0; display: none; }
+  .scene.on { display: block; }
+
+  /* a Hermy-HQ-looking panel */
+  .panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+           background: rgba(13,15,19,.97); border: 1px solid rgba(255,255,255,.12);
+           border-radius: 26px; box-shadow: 0 50px 130px -50px rgba(0,0,0,.95);
+           overflow: hidden; }
+  .phead { display: flex; align-items: center; gap: 16px;
+           padding: 30px 40px; border-bottom: 1px solid rgba(255,255,255,.09); }
+  .phead u { text-decoration: none; font-size: 22px; letter-spacing: .22em;
+             text-transform: uppercase; color: #8b9099; font-weight: 600; }
+  .phead q { quotes: none; margin-left: auto; font-size: 26px; font-weight: 600;
+             color: #7fa5ff; font-variant-numeric: tabular-nums; }
+  .phead q::before, .phead q::after { content: none; }
+  .item { display: flex; align-items: center; gap: 24px; padding: 30px 40px;
+          border-bottom: 1px solid rgba(255,255,255,.06); }
+  .item:last-child { border-bottom: 0; }
+  .item s { text-decoration: none; width: 13px; height: 13px; border-radius: 50%; flex: none; }
+  .item b { font-size: 36px; font-weight: 500; letter-spacing: -.01em; flex: 1; }
+  .item em { font-style: normal; font-size: 25px; color: #8b9099;
+             font-variant-numeric: tabular-nums; }
+  .btn { padding: 13px 28px; border-radius: 12px; font-size: 25px; font-weight: 600; }
+  .ok  { background: rgba(74,222,128,.15); border: 1px solid rgba(74,222,128,.5); color: #4ade80; }
+  .no  { background: rgba(248,113,113,.12); border: 1px solid rgba(248,113,113,.4); color: #f87171; }
+
+  /* spinner ring */
+  .ring { width: 34px; height: 34px; border-radius: 50%; flex: none;
+          border: 3px solid rgba(127,165,255,.22); border-top-color: #7fa5ff; }
+  /* check mark */
+  .tick { width: 36px; height: 36px; border-radius: 9px; flex: none;
+          background: rgba(74,222,128,.16); border: 1px solid rgba(74,222,128,.55);
+          position: relative; }
+  .tick::after { content: ''; position: absolute; left: 9px; top: 6px;
+                 width: 11px; height: 17px; border-right: 3px solid #4ade80;
+                 border-bottom: 3px solid #4ade80; transform: rotate(42deg);
+                 transform-origin: bottom right; }
+
+  /* ------- lockup (the tease) ------- */
+  #modwrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+             width: 1560px; display: grid; grid-template-columns: repeat(4, 1fr);
+             gap: 22px; }
+  .mod { height: 190px; border-radius: 22px; padding: 26px;
+         background: linear-gradient(165deg, rgba(255,255,255,.05), rgba(255,255,255,.01)),
+                     rgba(13,15,19,.97);
+         border: 1px solid rgba(255,255,255,.13); }
+  .mod u { text-decoration: none; display: block; font-size: 15px; letter-spacing: .20em;
+           text-transform: uppercase; color: #5b8cff; font-weight: 600; }
+  .mod b { display: block; font-size: 30px; font-weight: 600; margin-top: 12px;
+           letter-spacing: -.015em; }
+  .mod i { display: block; margin-top: 16px; height: 5px; border-radius: 3px;
+           background: rgba(255,255,255,.13); }
+  #lockveil { position: absolute; inset: 0; background: rgba(6,7,9,.86); opacity: 0; }
+  #lockbox { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+             text-align: center; opacity: 0; }
+  #lockico { display: block; margin: 0 auto; }
+  #locktxt { margin-top: 30px; font-size: 88px; font-weight: 600; letter-spacing: -.035em; }
+  #locksub { margin-top: 22px; font-size: 37px; color: #b9bec7; }
+</style>
+
+<div id="bg"></div><div id="grid"></div>
+
+<!-- 1: what Hermes is doing -->
+<div class="scene" id="s-doing">
+  <div class="panel" id="p-doing" style="width:1400px">
+    <div class="phead"><u>Hermes · working</u><q>live</q></div>
+    <div class="item" id="d0"><div class="ring"></div><b>Drafting the weekly recap thread</b><em>now</em></div>
+    <div class="item" id="d1"><div class="ring"></div><b>Researching YouTube competitors</b><em>now</em></div>
+    <div class="item" id="d2"><div class="ring"></div><b>Refreshing the client pulse</b><em>now</em></div>
+  </div>
+</div>
+
+<!-- 2: what needs my approval -->
+<div class="scene" id="s-approval">
+  <div class="panel" id="p-appr" style="width:1460px">
+    <div class="phead"><u>Approval inbox</u><q id="acount">2</q></div>
+    <div class="item" id="a0"><s style="background:#f5b544"></s><b>Post the thread to @yourhandle</b>
+      <span class="btn ok" id="ab0">Approve</span><span class="btn no" id="ab1">Reject</span></div>
+    <div class="item" id="a1"><s style="background:#f5b544"></s><b>Email the client recap</b><em>waiting</em></div>
+  </div>
+</div>
+
+<!-- 3: which workflows are running -->
+<div class="scene" id="s-crons">
+  <div class="panel" id="p-cron" style="width:1460px">
+    <div class="phead"><u>Recurring jobs</u><q id="ccount">12</q></div>
+    <div class="item" id="c0"><s style="background:#4ade80"></s><b>Daily brief</b><em>0 7 * * *</em></div>
+    <div class="item" id="c1"><s style="background:#4ade80"></s><b>YouTube opportunity scan</b><em>every 4h</em></div>
+    <div class="item" id="c2"><s style="background:#5b8cff"></s><b>Client pulse sync</b><em>running</em></div>
+    <div class="item" id="c3"><s style="background:#4ade80"></s><b>Error sweep and self-heal</b><em>hourly</em></div>
+  </div>
+</div>
+
+<!-- 4: what shipped -->
+<div class="scene" id="s-shipped">
+  <div class="panel" id="p-ship" style="width:1340px">
+    <div class="phead"><u>Shipped today</u><q id="scount">0</q></div>
+    <div class="item" id="h0"><div class="tick"></div><b>Chief of staff brief</b></div>
+    <div class="item" id="h1"><div class="tick"></div><b>Memory Wiki editing</b></div>
+    <div class="item" id="h2"><div class="tick"></div><b>Tweet scoring pass</b></div>
+    <div class="item" id="h3"><div class="tick"></div><b>Kanban cards for Nova</b></div>
+  </div>
+</div>
+
+<!-- 5: what I should do next -->
+<div class="scene" id="s-next">
+  <div class="panel" id="p-next" style="width:1400px">
+    <div class="phead"><u>Next actions</u><q>1</q></div>
+    <div class="item" id="x0"><s style="background:#5b6069"></s><b>Review 3 client replies</b></div>
+    <div class="item" id="x1"><s style="background:#5b8cff"></s><b>Approve the recap thread</b><em id="xnow">do this</em></div>
+    <div class="item" id="x2"><s style="background:#5b6069"></s><b>Fix the failing cron</b></div>
+    <div class="item" id="x3"><s style="background:#5b6069"></s><b>Record section three</b></div>
+  </div>
+</div>
+
+<!-- 6: the tease -->
+<div class="scene" id="s-lockup">
+  <div id="modwrap">
+    <div class="mod" id="m0"><u>Overview</u><b>Dashboard</b><i></i></div>
+    <div class="mod" id="m1"><u>Command</u><b>Hermes</b><i></i></div>
+    <div class="mod" id="m2"><u>Safety</u><b>Approvals</b><i></i></div>
+    <div class="mod" id="m3"><u>Schedule</u><b>Crons</b><i></i></div>
+    <div class="mod" id="m4"><u>Memory</u><b>Memory Wiki</b><i></i></div>
+    <div class="mod" id="m5"><u>Content</u><b>Content OS</b><i></i></div>
+    <div class="mod" id="m6"><u>Clients</u><b>Client Pulse</b><i></i></div>
+    <div class="mod" id="m7"><u>Operator</u><b>Daily Brief</b><i></i></div>
+  </div>
+  <div id="lockveil"></div>
+  <div id="lockbox">
+    <svg id="lockico" viewBox="0 0 24 24" width="104" height="104">
+      <rect x="4" y="10.5" width="16" height="11" rx="3"
+            fill="rgba(91,140,255,.18)" stroke="#7fa5ff" stroke-width="1.4"/>
+      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="#7fa5ff" stroke-width="1.6"/>
+      <circle cx="12" cy="16" r="1.7" fill="#7fa5ff"/>
+    </svg>
+    <div id="locktxt">Yours, free</div>
+    <div id="locksub">at the end of this video</div>
+  </div>
+</div>
+
+<script>
+  const eo = t => 1 - Math.pow(1 - t, 3);
+  const eb = t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+  const cl = t => Math.max(0, Math.min(1, t));
+  const win = (t, a, b) => cl((t - a) / (b - a));
+  let S = 'doing', D = 1.2;
+
+  function setup(cfg) {
+    S = cfg.scene; D = cfg.dur;
+    document.querySelectorAll('.scene').forEach(e => e.classList.remove('on'));
+    document.getElementById('s-' + S).classList.add('on');
+  }
+
+  // panel lands with a small overshoot; short beats get a faster entry
+  function panel(id, t, at) {
+    const p = eb(win(t, at, at + Math.min(0.42, D * 0.42)));
+    const e = document.getElementById(id);
+    e.style.opacity = cl(p * 1.4);
+    e.style.transform = `translate(-50%,-50%) scale(${0.955 + p * 0.045})`;
+  }
+  function row(id, t, at, span) {
+    const p = eo(win(t, at, at + span));
+    const e = document.getElementById(id);
+    e.style.opacity = p;
+    e.style.transform = `translateX(${(1 - p) * 30}px)`;
+  }
+
+  function render(t) {
+    document.body.style.opacity = eo(win(t, 0, Math.min(0.20, D * 0.22)));
+
+    if (S === 'doing') {
+      panel('p-doing', t, 0.00);
+      [0, 1, 2].forEach(i => row('d' + i, t, 0.14 + i * 0.13, 0.34));
+      // rings spin, so the panel reads as live work
+      document.querySelectorAll('#s-doing .ring').forEach((r, i) => {
+        r.style.transform = `rotate(${(t * 560 + i * 90) % 360}deg)`;
+      });
+    }
+
+    else if (S === 'approval') {
+      panel('p-appr', t, 0.00);
+      row('a0', t, 0.16, 0.40);
+      row('a1', t, 0.34, 0.40);
+      // the card halts, then the decision appears
+      ['ab0', 'ab1'].forEach((id, i) => {
+        const p = eb(win(t, 0.86 + i * 0.11, 1.30 + i * 0.11));
+        const e = document.getElementById(id);
+        e.style.opacity = cl(p * 1.5);
+        e.style.transform = `scale(${0.8 + p * 0.2})`;
+      });
+      const pulse = 0.55 + 0.45 * Math.abs(Math.sin(t * 4.2));
+      document.getElementById('acount').style.opacity = pulse;
+    }
+
+    else if (S === 'crons') {
+      panel('p-cron', t, 0.00);
+      [0, 1, 2, 3].forEach(i => row('c' + i, t, 0.12 + i * 0.15, 0.36));
+      // the running job breathes; a sweep passes down the list
+      const c2 = document.getElementById('c2');
+      const g = 0.10 + 0.26 * Math.abs(Math.sin(t * 3.4));
+      c2.style.background = `rgba(91,140,255,${g})`;
+      const n = Math.min(12, Math.round(eo(win(t, 0.30, 1.30)) * 12));
+      document.getElementById('ccount').textContent = n;
+    }
+
+    else if (S === 'shipped') {
+      // 0.85s: everything lands almost at once, ticks snap in fast
+      panel('p-ship', t, 0.00);
+      [0, 1, 2, 3].forEach(i => row('h' + i, t, 0.06 + i * 0.075, 0.20));
+      document.querySelectorAll('#s-shipped .tick').forEach((k, i) => {
+        const p = eb(win(t, 0.12 + i * 0.075, 0.34 + i * 0.075));
+        k.style.transform = `scale(${0.5 + p * 0.5})`;
+        k.style.opacity = cl(p * 1.6);
+      });
+      document.getElementById('scount').textContent =
+        Math.min(4, Math.floor(win(t, 0.12, 0.52) * 5));
+    }
+
+    else if (S === 'next') {
+      panel('p-next', t, 0.00);
+      [0, 1, 2, 3].forEach(i => row('x' + i, t, 0.10 + i * 0.10, 0.30));
+      // the noise recedes and one action is left standing
+      const f = eo(win(t, 0.62, 1.10));
+      ['x0', 'x2', 'x3'].forEach(id => {
+        const e = document.getElementById(id);
+        e.style.opacity = 1 - f * 0.74;
+        e.style.filter = `blur(${f * 2.4}px)`;
+      });
+      const hi = document.getElementById('x1');
+      hi.style.background = `rgba(91,140,255,${0.05 + f * 0.20})`;
+      hi.style.transform = `scale(${1 + f * 0.022})`;
+      document.getElementById('xnow').style.color = f > 0.4 ? '#7fa5ff' : '#8b9099';
+    }
+
+    else if (S === 'lockup') {
+      // the whole product assembles, sharp, then it is taken away
+      for (let i = 0; i < 8; i++) {
+        const at = 0.10 + i * 0.115;
+        const p = eb(win(t, at, at + 0.40));
+        const m = document.getElementById('m' + i);
+        m.style.opacity = cl(p * 1.4);
+        m.style.transform = `translateY(${(1 - p) * 30}px) scale(${0.94 + p * 0.06})`;
+        const bar = m.querySelector('i');
+        const bp = eo(win(t, at + 0.22, at + 0.85));
+        bar.style.background =
+          `linear-gradient(90deg,#5b8cff ${bp * 100}%, rgba(255,255,255,.13) ${bp * 100}%)`;
+      }
+      // lock slams down once it is all there
+      const lv = eo(win(t, 1.72, 1.96));
+      document.getElementById('lockveil').style.opacity = lv * 0.90;
+      const lb = eb(win(t, 1.78, 2.20));
+      const box = document.getElementById('lockbox');
+      box.style.opacity = cl(lb * 1.5);
+      box.style.transform = `translate(-50%,-50%) scale(${0.86 + lb * 0.14})`;
+      document.getElementById('locksub').style.opacity = eo(win(t, 2.28, 2.72));
+    }
+  }
+  window.setup = setup; window.render = render;
+</script>
