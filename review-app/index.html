@@ -70,7 +70,13 @@ kbd{font-family:ui-monospace,monospace;background:var(--surface2);padding:1px 5p
 .tab{padding:12px 15px;font-size:13px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
 .tab.on{color:var(--bone);border-bottom-color:var(--red)}
 #body{flex:1;overflow-y:auto;min-height:0}
-#body.novscroll{overflow:hidden}
+/* #work sets flex:1, which does nothing unless #body is a flex container: in a
+   plain block #body the grid took its height from content, #stage collapsed to
+   zero (the video is display:none until a cut loads) and #vdrop, absolute at
+   inset:18px, resolved to a negative box whose centred children piled on top of
+   each other. Only the EMPTY state showed it, which is why it shipped. Scoped
+   to .novscroll so the new-edit form and the list keep ordinary block flow. */
+#body.novscroll{overflow:hidden;display:flex;flex-direction:column}
 
 /* new edit */
 .field{margin-bottom:20px}
@@ -85,7 +91,9 @@ kbd{font-family:ui-monospace,monospace;background:var(--surface2);padding:1px 5p
 .frow .rm:hover{color:var(--red-lit)}
 
 /* player */
-#stage{background:#000;position:relative;display:flex;align-items:center;justify-content:center;min-height:0}
+/* flex:1 so the stage fills the column instead of relying on the video's own
+   intrinsic height, and a floor so the drop zone is never degenerate. */
+#stage{background:#000;position:relative;display:flex;align-items:center;justify-content:center;flex:1;min-height:300px}
 video{max-width:100%;max-height:100%;display:none}
 #vdrop{position:absolute;inset:18px;border:1px dashed var(--hair);display:flex;
   flex-direction:column;align-items:center;justify-content:center;gap:13px;text-align:center;padding:26px}
