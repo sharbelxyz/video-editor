@@ -1,0 +1,31 @@
+name: Something broke
+description: A stage failed, the render is wrong, or the install will not complete
+labels: ["bug"]
+body:
+  - type: textarea
+    id: setup
+    attributes:
+      label: Output of check_setup.py
+      description: "`python3 tools/check_setup.py` from the skill directory. This answers most of the questions below before they are asked."
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What you asked it to do, and what happened
+      description: The prompt you gave, the stage it reached, and the error or the wrong output.
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS and version
+      placeholder: macOS 15.3, Apple silicon
+    validations:
+      required: true
+  - type: textarea
+    id: footage
+    attributes:
+      label: The footage, if it is relevant
+      description: "Resolution, frame rate, codec, length, and whether the mic landed on one channel. `ffprobe` on the clip is enough. Do not upload footage you would not publish."

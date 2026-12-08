@@ -1,0 +1,23 @@
+name: A correction it should have known
+description: Something you had to tell it twice, that it should learn once
+labels: ["learning"]
+body:
+  - type: input
+    id: rule
+    attributes:
+      label: The rule, as you would say it out loud
+      placeholder: A caption never covers the thing being demonstrated
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What it did instead
+      description: The specific shot or frame, and why it reads wrong. A timestamp into your own cut is fine.
+    validations:
+      required: true
+  - type: textarea
+    id: general
+    attributes:
+      label: Does this generalise, or is it about your channel?
+      description: "Both are useful, they just land in different files: general rules go in SKILL.md, personal ones in your own learnings.md."
