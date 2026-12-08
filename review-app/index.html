@@ -412,7 +412,7 @@ function viewProject(){
   renderCutPath();
   // A cut attached earlier loads on its own, so coming back to an edit shows
   // the picture rather than an empty drop zone.
-  if(cur.cut&&(cur.cut.parts||cur.cut.assetId)&&!v.src) loadAttached(cur.cut);
+  if(cur.cut&&!v.src) loadAttached(cur.cut);
   const vd=$("#vdrop");
   ["dragenter","dragover"].forEach(n=>vd.addEventListener(n,e=>{e.preventDefault();vd.classList.add("over");}));
   ["dragleave","drop"].forEach(n=>vd.addEventListener(n,e=>{e.preventDefault();vd.classList.remove("over");}));
@@ -463,25 +463,29 @@ function loadVideo(f, fromHandle){ if(!f) return;
   v.onloadedmetadata=()=>{ draw(); renderNotes(); };
   showAttach();
 }
-async function loadAttached(cut){
-  // one id from an older row, or a list of parts
-  const ids = (cut && cut.parts) || (cut && cut.assetId ? [cut.assetId] : []);
-  const urls = ids.map(blobUrl);
-  if(!ids.length || urls.some(u=>!u)){
-    toast("That attachment is malformed, load the file instead"); return; }
+async function loadAttached(raw){
+  const cut = sanitizeCut(raw);
+  if(!cut){ toast("That attachment is malformed, load the file instead"); return; }
+  const urls = cut.parts.map(blobUrl);
   const dz=$("#vdrop"), ct=$("#ctl");
   try{
     if(urls.length===1){ v.src=urls[0]; }
     else {
       if(dz) dz.querySelector(".head").textContent = "REASSEMBLING...";
-      const bufs=[];
+      const bufs=[]; let got=0;
+      const ceiling = Math.min(cut.size || MAX_TOTAL, MAX_TOTAL);
       for(let i=0;i<urls.length;i++){
         if(dz) dz.querySelector(".head").textContent = `REASSEMBLING ${i+1}/${urls.length}`;
         const r=await fetch(urls[i]);
         if(!r.ok) throw new Error("part "+(i+1)+" did not load");
-        bufs.push(await r.blob());
+        const part=await r.blob();
+        got += part.size;
+        // stop the moment the parts exceed what the row declared: a list that
+        // keeps growing would otherwise be read into memory until it fails
+        if(got > ceiling + PART) throw new Error("parts exceed the declared size");
+        bufs.push(part);
       }
-      v.src=URL.createObjectURL(new Blob(bufs,{type:(cut.type||"video/mp4")}));
+      v.src=URL.createObjectURL(new Blob(bufs,{type:cut.type}));
     }
     v.style.display="block";
     if(dz) dz.style.display="none"; if(ct) ct.style.display="block";
@@ -510,8 +514,31 @@ let lastFile=null, lastHandle=null;
    /_blob/ with ../ or points the player somewhere else entirely. Validate the
    shape, then encode it; refuse rather than guess. */
 const OK_ASSET = /^[A-Za-z0-9_-]{8,128}$/;
+const OK_TYPE  = /^video\/[a-z0-9.+-]{1,24}$/;
+const MAX_PARTS = 80;                       // 80 x 28MB, about 2.2GB
+const MAX_TOTAL = 2.5*1024*1024*1024;
 function blobUrl(id){
   return OK_ASSET.test(id || "") ? "/_blob/" + encodeURIComponent(id) : null;
+}
+
+/* ONE GATE FOR THE WHOLE ATTACHMENT. Three rounds of review found three
+   separate holes in this object, each time because a field was checked where
+   it was used instead of where it arrived: an id concatenated into a URL, a
+   part list with no bound, a MIME type taken on trust. They are the same bug.
+   So the attachment is validated once, as a shape, and anything that does not
+   fit is refused rather than repaired. Returns null for "do not use this".   */
+function sanitizeCut(cut){
+  if(!cut || typeof cut !== "object") return null;
+  let parts = Array.isArray(cut.parts) ? cut.parts
+            : (typeof cut.assetId === "string" ? [cut.assetId] : null);
+  if(!parts || !parts.length || parts.length > MAX_PARTS) return null;
+  if(!parts.every(p => typeof p === "string" && OK_ASSET.test(p))) return null;
+  if(new Set(parts).size !== parts.length) return null;        // no repeats
+  const size = typeof cut.size === "number" && isFinite(cut.size) ? cut.size : 0;
+  if(size < 0 || size > MAX_TOTAL) return null;
+  const type = OK_TYPE.test(cut.type || "") ? cut.type : "video/mp4";
+  const name = typeof cut.name === "string" ? cut.name.slice(0,200) : "";
+  return {parts, size, type, name};
 }
 
 const IDB="editdesk", STORE="handles";
@@ -546,7 +573,7 @@ async function reopenCut(){
 }
 function showAttach(){
   const b=$("#attachBtn"); if(!b) return;
-  if(cur&&cur.cut&&(cur.cut.parts||cur.cut.assetId)){ b.style.display="inline-block";
+  if(cur&&cur.cut&&sanitizeCut(cur.cut)){ b.style.display="inline-block";
     b.textContent="Attached"; b.disabled=true; return; }
   if(!assets||!lastFile){ b.style.display="none"; return; }
   b.style.display="inline-block"; b.disabled=false;
@@ -580,6 +607,7 @@ async function attachCut(){
       }
       cur.cut={parts:ids, name:f.name, size:f.size, type};
     }
+    if(!sanitizeCut(cur.cut)) throw new Error("the attachment did not pass its own check");
     await patch("projects",cur.id,{cut:cur.cut});
     b.textContent="Attached"; b.disabled=true;
     toast("Attached. It plays here from now on.");
@@ -773,10 +801,7 @@ ${ns.map(n=>`  ${n.label}  [${n.kind}]  ${n.text}`).join("\n")}`;
       const okId = v => typeof v === "string" && /^[a-z0-9]{3,32}$/.test(v);
       ps.docs.forEach(s=>{const o=s.data();
         if(!(o&&okId(o.id)&&typeof o.title==="string")) return;
-        if(o.cut){
-          if(o.cut.assetId&&!OK_ASSET.test(o.cut.assetId)) delete o.cut.assetId;
-          if(Array.isArray(o.cut.parts)&&!o.cut.parts.every(x=>OK_ASSET.test(x))) delete o.cut.parts;
-        }
+        if(o.cut){ const c=sanitizeCut(o.cut); if(c) o.cut=c; else delete o.cut; }
         projects.push(o);});
       nsx.docs.forEach(s=>{const o=s.data();
         if(o&&okId(o.id)&&okId(o.projectId)&&typeof o.t==="number") notes.push(o);});
