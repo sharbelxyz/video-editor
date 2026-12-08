@@ -10,6 +10,23 @@ Turns raw clips into a finished video. The engine is generic; every per-video
 decision lives in the project folder as data, so the same pipeline edits any
 channel's footage in that channel's own look.
 
+## FIRST RUN: check the machine, then set up the brand
+
+**Run `python3 tools/check_setup.py` before anything else, on every machine.**
+It probes, it installs nothing, and it exits non-zero with the exact command
+for each thing that is absent. Read its output and offer to install the
+missing items ONE AT A TIME, asking before each: a run that installs a 1.5GB
+model and a torch wheel without being asked is a run nobody will trust again.
+
+Two of its checks are the ones that cost a whole session when they are skipped.
+The whisper model is a 1.5GB download whose absence does not surface at the
+transcribe step; it surfaces six stages later as a missing JSON, and the
+obvious reading of that error is a bug in the pipeline. And a venv package that
+pip installed for the wrong architecture is present to `pip list` and absent to
+`import`, so the script imports every one of them rather than listing them.
+
+Re-run it whenever a stage fails for a reason that smells environmental.
+
 ## FIRST RUN: set up the brand before anything else
 
 **Read `brand/brand-guidelines.md` before you do anything in this skill.** If
