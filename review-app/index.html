@@ -463,7 +463,9 @@ function loadVideo(f, fromHandle){ if(!f) return;
   showAttach();
 }
 function loadAttached(cut){
-  v.src="/_blob/"+cut.assetId; v.style.display="block";
+  const u = blobUrl(cut && cut.assetId);
+  if(!u){ toast("That attachment's id is malformed, load the file instead"); return; }
+  v.src=u; v.style.display="block";
   const dz=$("#vdrop"), ct=$("#ctl");
   if(dz) dz.style.display="none"; if(ct) ct.style.display="block";
   v.onloadedmetadata=()=>{ draw(); renderNotes(); };
@@ -482,6 +484,15 @@ let lastFile=null, lastHandle=null;
       HANDLE is kept in IndexedDB. Returning to the edit then needs one click
       to re-grant, with no file dialog. Safari and Firefox have no such API and
       fall back to the picker, which still works. */
+/* Asset ids come back from the shared database like everything else, and this
+   one is concatenated into a URL. Unchecked, a crafted value walks out of
+   /_blob/ with ../ or points the player somewhere else entirely. Validate the
+   shape, then encode it; refuse rather than guess. */
+const OK_ASSET = /^[A-Za-z0-9_-]{8,128}$/;
+function blobUrl(id){
+  return OK_ASSET.test(id || "") ? "/_blob/" + encodeURIComponent(id) : null;
+}
+
 const IDB="editdesk", STORE="handles";
 function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open(IDB,1);
   r.onupgradeneeded=()=>r.result.createObjectStore(STORE);
@@ -528,6 +539,7 @@ async function attachCut(){
   const b=$("#attachBtn"); b.disabled=true; b.textContent="Attaching...";
   try{
     const a=await assets.upload(lastFile);
+    if(!OK_ASSET.test(a && a.id)) throw new Error("the upload returned an id of an unexpected shape");
     cur.cut={assetId:a.id, name:lastFile.name, size:lastFile.size};
     await patch("projects",cur.id,{cut:cur.cut});
     b.textContent="Attached"; toast("Attached. It loads on its own next time.");
@@ -720,7 +732,9 @@ ${ns.map(n=>`  ${n.label}  [${n.kind}]  ${n.text}`).join("\n")}`;
       // so anything that is not a plain id is dropped rather than rendered.
       const okId = v => typeof v === "string" && /^[a-z0-9]{3,32}$/.test(v);
       ps.docs.forEach(s=>{const o=s.data();
-        if(o&&okId(o.id)&&typeof o.title==="string") projects.push(o);});
+        if(!(o&&okId(o.id)&&typeof o.title==="string")) return;
+        if(o.cut&&o.cut.assetId&&!OK_ASSET.test(o.cut.assetId)) delete o.cut.assetId;
+        projects.push(o);});
       nsx.docs.forEach(s=>{const o=s.data();
         if(o&&okId(o.id)&&okId(o.projectId)&&typeof o.t==="number") notes.push(o);});
       notes.sort((a,b)=>a.t-b.t);
