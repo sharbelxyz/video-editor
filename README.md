@@ -1,5 +1,7 @@
 # video-editor
 
+![Video Editor: an agent skill that cuts to the words you said, writes the captions, builds the graphics in your brand and checks its own render](docs/hero.png)
+
 An agent skill that edits a filmed talking-head video end to end: it cuts the
 footage, removes the dead air and the retakes, writes and burns captions,
 builds motion graphics in your brand, masters the audio, and then checks its
@@ -8,9 +10,7 @@ own render before handing it to you.
 It is a skill, not an app. You install it into Claude Code, point it at a
 folder of footage, and talk to it.
 
-```
-raw clips  ->  transcribe  ->  cut  ->  place graphics  ->  render  ->  verify  ->  master
-```
+![The pipeline: footage, transcribe, cut, place, render, verify, master. Every graphic is cued to a phrase, never to a timecode](docs/pipeline.png)
 
 ## What it actually does
 
@@ -21,6 +21,8 @@ raw clips  ->  transcribe  ->  cut  ->  place graphics  ->  render  ->  verify  
 - **Blurs sensitive things on screen.** OCR per frame with motion tracking, so an email address stays covered while the window scrolls.
 - **Masters the audio.** Loudness normalised for upload, with a limiter. It will not denoise or EQ your voice unless you ask.
 - **Checks its own work.** A set of gates reads the delivered file and refuses it on black frames, frozen spans, duplicated audio, captions that print words the cut removed, graphics that never changed their own pixels, and blurring that did not reach the render. The gates read the output, not the plan, because a plan that is correct and a file that is correct are different claims.
+
+![The gates read the delivered file, not the plan: black frames, frozen spans, duplicated audio, captions off the cut, inert graphics, unreached blur](docs/gates.png)
 
 ## Requirements
 
@@ -74,6 +76,8 @@ Re-cut the approved edit as a 9:16 short, 45 seconds, built around the part wher
 ```
 
 ## Brand
+
+![First run: it will not edit a frame until it knows your brand. It stops on the placeholder, asks four things, then remembers every correction](docs/brand.png)
 
 `brand/brand-guidelines.md` holds the colours, type, caption style and motion
 rules that every graphic reads from. It ships as a clearly marked placeholder

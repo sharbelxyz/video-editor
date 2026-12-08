@@ -13,6 +13,9 @@ raw/
 *.webp
 *.srt
 
+# ...but the repo's own presentation graphics are committed
+!docs/*.png
+
 # Dependencies
 node_modules/
 __pycache__/
