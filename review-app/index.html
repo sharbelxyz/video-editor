@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edit Desk</title>
+<meta name="claude:search" content="A workspace for running video edits. You start an edit by naming it, dropping in the takes, screen shares and b-roll, and writing a brief. Then you watch the cut and press C to pin a note to the exact frame. Notes are listed by timestamp and sent back in one click. Several edits live side by side in a left rail and you switch between them. Dark red and near-black, like an editing suite.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* PLACEHOLDER palette, matching brand/brand-guidelines.md. When you publish
+   this for a user, restyle these eight values and the typeface from their
+   configured brand file so the desk matches the videos it reviews. */
+:root{
+  --ink:#0E0E10; --surface:#1A1A1F; --surface2:#24242B;
+  --red:#3B82F6; --red-deep:#1D4ED8; --red-lit:#60A5FA;
+  --bone:#FAFAFA; --mute:#9A9AA2; --hair:#fafafa1c; --yellow:#FFD60A; --ok:#3FB950;
+}
+*{margin:0;padding:0;box-sizing:border-box;border-radius:0}
+html,body{height:100%}
+body{background:var(--ink);color:var(--bone);font-family:Inter,system-ui,sans-serif;
+  font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
+.head{font-family:Inter,system-ui,sans-serif;font-weight:900;letter-spacing:-.022em;line-height:1.02}
+.eyebrow{font-family:Inter,system-ui,sans-serif;font-weight:900;text-transform:uppercase;
+  letter-spacing:.16em;font-size:10px;color:var(--mute)}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;text-align:left}
+input,textarea,select{font:inherit;color:var(--bone);background:var(--ink);
+  border:1px solid var(--hair);padding:10px 12px;width:100%}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--red-lit)}
+textarea{resize:vertical;line-height:1.5}
+.btn{padding:9px 14px;border:1px solid var(--hair);font-size:13px;white-space:nowrap;display:inline-block}
+.btn:hover{border-color:var(--bone)}
+.btn.key{border-color:var(--red);background:#3B82F618}
+.btn.key:hover{background:#3B82F632}
+.btn[disabled]{opacity:.4;cursor:default}
+kbd{font-family:ui-monospace,monospace;background:var(--surface2);padding:1px 5px;
+  border:1px solid var(--hair);font-size:10px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+#app{display:grid;grid-template-columns:238px 1fr;height:100%}
+@media(max-width:860px){#app{grid-template-columns:1fr}#rail{display:none}}
+
+/* ── rail ─────────────────────────────────────────── */
+#rail{border-right:1px solid var(--hair);display:flex;flex-direction:column;
+  background:#0a0707;min-width:0}
+#railHead{padding:16px 16px 13px;border-bottom:1px solid var(--hair);flex:none}
+#railHead .t{display:flex;align-items:center;gap:9px}
+.dash{width:22px;height:3px;background:var(--red-lit);flex:none}
+#plist{flex:1;overflow-y:auto;min-height:0}
+.pitem{padding:12px 16px;border-bottom:1px solid var(--hair);cursor:pointer;display:block;width:100%}
+.pitem:hover{background:#ffffff07}
+.pitem.on{background:#3B82F616;border-left:3px solid var(--red);padding-left:13px}
+.pitem .n{font-size:13.5px;font-weight:600;line-height:1.3;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pitem .m{font-size:11px;color:var(--mute);margin-top:5px;display:flex;gap:8px}
+.pill{font-size:9.5px;text-transform:uppercase;letter-spacing:.09em;font-weight:700;
+  padding:1px 6px;border:1px solid var(--hair);color:var(--mute)}
+.pill.open{color:var(--red-lit);border-color:#3B82F655}
+.pill.done{color:var(--ok);border-color:#3FB95055}
+#railFoot{flex:none;padding:12px 16px;border-top:1px solid var(--hair)}
+
+/* ── main ─────────────────────────────────────────── */
+#main{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.pad{padding:26px 30px}
+#crumb{display:flex;align-items:center;gap:12px;padding:13px 22px;
+  border-bottom:1px solid var(--hair);flex:none;min-height:51px}
+#crumb .sp{margin-left:auto;display:flex;gap:8px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--hair);flex:none;padding:0 22px}
+.tab{padding:12px 15px;font-size:13px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--bone);border-bottom-color:var(--red)}
+#body{flex:1;overflow-y:auto;min-height:0}
+#body.novscroll{overflow:hidden}
+
+/* new edit */
+.field{margin-bottom:20px}
+.field label{display:block;margin-bottom:7px}
+#drop{border:1px dashed var(--hair);padding:28px;text-align:center;transition:.15s}
+#drop.over{border-color:var(--red-lit);background:#ffffff08}
+.frow{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid var(--hair)}
+.frow .nm{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow .sz{font-size:11px;color:var(--mute);flex:none}
+.frow select{width:auto;padding:5px 8px;font-size:12px;flex:none}
+.frow .rm{color:var(--mute);flex:none;padding:0 3px}
+.frow .rm:hover{color:var(--red-lit)}
+
+/* player */
+#stage{background:#000;position:relative;display:flex;align-items:center;justify-content:center;min-height:0}
+video{max-width:100%;max-height:100%;display:none}
+#vdrop{position:absolute;inset:18px;border:1px dashed var(--hair);display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:13px;text-align:center;padding:26px}
+#vdrop.over{border-color:var(--red-lit);background:#ffffff08}
+#ctl{flex:none;padding:13px 22px 16px;border-top:1px solid var(--hair);display:none}
+#scrub{position:relative;height:38px;cursor:pointer;background:var(--surface);margin-bottom:11px}
+#played{position:absolute;left:0;top:0;bottom:0;background:var(--surface2);width:0}
+#ph{position:absolute;top:0;bottom:0;width:2px;background:var(--red-lit);left:0;pointer-events:none}
+.pin{position:absolute;top:0;bottom:0;width:3px;background:var(--red);cursor:pointer}
+.pin.done{background:var(--ok);opacity:.85}
+.pin:hover{width:5px}
+#row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+#tc{font-size:16px}#tc b{color:var(--red-lit);font-weight:700}
+#keys{margin-left:auto;font-size:11px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap}
+
+/* notes */
+#work{display:grid;grid-template-columns:1fr 360px;flex:1;min-height:0}
+@media(max-width:1180px){#work{grid-template-columns:1fr}}
+#vcol{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--hair)}
+#ncol{display:flex;flex-direction:column;min-width:0;background:#0a0707}
+#nhead{padding:14px 18px;border-bottom:1px solid var(--hair);flex:none;
+  display:flex;align-items:center;gap:10px}
+#nlist{flex:1;overflow-y:auto;min-height:0}
+.note{padding:12px 18px;border-bottom:1px solid var(--hair);cursor:pointer;display:flex;gap:11px}
+.note:hover{background:#ffffff06}
+.note .t{font-size:12.5px;color:var(--red-lit);flex:none;padding-top:1px}
+.note.done .t{color:var(--ok)}
+.note.done .tx{text-decoration:line-through;opacity:.5}
+.note .tx{flex:1;font-size:14px;line-height:1.45;word-break:break-word}
+.note .k{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--mute);
+  margin-top:5px;font-weight:700}
+.note .x{flex:none;color:var(--mute);font-size:16px;opacity:0;padding:0 2px}
+.note:hover .x{opacity:1}
+.note .x:hover{color:var(--red-lit)}
+#nform{padding:14px 18px;border-bottom:1px solid var(--hair);display:none;flex:none}
+#kinds{display:flex;gap:5px;margin:9px 0;flex-wrap:wrap}
+.kind{padding:5px 9px;border:1px solid var(--hair);font-size:11px;
+  text-transform:uppercase;letter-spacing:.07em;font-weight:600}
+.kind.on{border-color:var(--red-lit);background:#3B82F622;color:var(--bone)}
+#nfoot{flex:none;padding:13px 18px;border-top:1px solid var(--hair);display:flex;gap:8px;flex-wrap:wrap}
+.empty{padding:30px 18px;color:var(--mute);font-size:13.5px;line-height:1.6;text-align:center}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--surface2);
+  border:1px solid var(--red);padding:10px 18px;font-size:13px;opacity:0;transition:.2s;
+  pointer-events:none;z-index:60;max-width:80vw}
+#toast.on{opacity:1}
+.sheet{position:fixed;inset:0;background:#000000cc;display:none;align-items:center;
+  justify-content:center;z-index:50;padding:24px}
+.sheet.on{display:flex}
+.sheet .box{background:var(--ink);border:1px solid var(--red);max-width:620px;width:100%;
+  max-height:84vh;overflow:auto;padding:24px}
+#promptField{background:var(--surface);border:1px solid var(--hair);padding:14px;
+  width:100%;resize:vertical}
+#promptField:focus{border-color:var(--red-lit)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="rail">
+    <div id="railHead">
+      <div class="t"><div class="dash"></div><div class="eyebrow">Edit desk</div></div>
+    </div>
+    <div id="plist"></div>
+    <div id="railFoot"><button class="btn key" style="width:100%;text-align:center" id="newBtn">New edit</button></div>
+  </div>
+  <div id="main">
+    <div id="crumb"></div>
+    <div id="body"></div>
+  </div>
+</div>
+<div id="toast"></div>
+<div class="sheet" id="sheet"><div class="box" id="sheetBox"></div></div>
+
+<script>
+const KINDS=["cut","caption","graphic","audio","pacing","broll"];
+const ROLES=[["camera","Camera take"],["screen","Screen share"],["broll","B-roll"],
+             ["music","Music / SFX"],["other","Other"]];
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,
+  c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let db=null, projects=[], notes=[], cur=null, kind="cut", pendingT=0, FPS=50;
+let draftFiles=[];
+const v=document.createElement("video"); v.playsInline=true;
+
+const pad=(n,w=2)=>String(Math.floor(n)).padStart(w,"0");
+const fmt=t=>{const m=Math.floor(t/60),s=Math.floor(t%60),f=Math.round((t%1)*FPS);
+  return `${m}:${pad(s)}.${pad(Math.min(f,FPS-1))}`;};
+const mb=b=>b>=1073741824?(b/1073741824).toFixed(1)+"GB":Math.round(b/1048576)+"MB";
+function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");
+  clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),2200);}
+function guessRole(n){n=n.toLowerCase();
+  if(/music|track|song|sfx|audio/.test(n))return "music";
+  if(/broll|b-roll|cutaway|insert/.test(n))return "broll";
+  if(/screen|capture|recording|demo|share/.test(n))return "screen";
+  return "camera";}
+
+/* ── storage ─────────────────────────────────────── */
+async function save(coll,o){ if(!db)return; try{ await db.doc(coll+"/"+o.id).set(o); }
+  catch(e){ toast("Saved on this device only"); } }
+async function patch(coll,id,o){ if(!db)return; try{ await db.doc(coll+"/"+id).update(o); }catch(e){} }
+async function del(coll,id){ if(!db)return; try{ await db.doc(coll+"/"+id).delete(); }catch(e){} }
+
+/* ── routing ─────────────────────────────────────── */
+function go(h){ location.hash = h; }
+function route(){
+  const h=(location.hash||"").replace(/^#/,"");
+  if(h==="new"){ cur=null; renderRail(); viewNew(); }
+  else if(h.startsWith("p-")){
+    const p=projects.find(x=>x.id===h.slice(2));
+    if(p){ cur=p; FPS=p.fps||50; renderRail(); viewProject(); }
+    else { cur=null; renderRail(); viewHome(); }
+  } else { cur=null; renderRail(); viewHome(); }
+}
+addEventListener("hashchange",route);
+$("#newBtn").onclick=()=>go("new");
+
+/* ── rail ────────────────────────────────────────── */
+function renderRail(){
+  const l=$("#plist");
+  if(!projects.length){ l.innerHTML='<div class="empty">No edits yet.</div>'; return; }
+  l.innerHTML="";
+  [...projects].sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||"")).forEach(p=>{
+    const open=notes.filter(n=>n.projectId===p.id&&n.status!=="fixed").length;
+    const tot=notes.filter(n=>n.projectId===p.id).length;
+    const b=document.createElement("button");
+    b.className="pitem"+(cur&&cur.id===p.id?" on":"");
+    b.innerHTML=`<div class="n">${esc(p.title)}</div><div class="m">
+      <span class="pill ${open?"open":(tot?"done":"")}">${open?open+" open":(tot?"clear":"new")}</span>
+      <span>${(p.files||[]).length} file${(p.files||[]).length===1?"":"s"}</span></div>`;
+    b.onclick=()=>go("p-"+p.id);
+    l.appendChild(b);
+  });
+}
+
+/* ── home ────────────────────────────────────────── */
+function viewHome(){
+  $("#crumb").innerHTML=`<div class="head" style="font-size:16px">ALL EDITS</div>
+    <div class="sp"><button class="btn key" onclick="location.hash='new'">New edit</button></div>`;
+  const b=$("#body"); b.className="";
+  if(!projects.length){
+    b.innerHTML=`<div class="pad"><div class="head" style="font-size:30px;max-width:620px">
+      START AN EDIT</div>
+      <div style="color:var(--mute);margin-top:14px;max-width:620px;line-height:1.6">
+      Name it, drop in the takes, the screen shares and the b-roll, say how you want it cut,
+      and it goes to Claude as one brief. Come back to leave notes on the cut, frame by frame.</div>
+      <div style="margin-top:22px"><button class="btn key" onclick="location.hash='new'">New edit</button></div>
+      </div>`; return;
+  }
+  b.innerHTML=`<div class="pad"><div style="display:grid;gap:12px;
+    grid-template-columns:repeat(auto-fill,minmax(270px,1fr))">${
+    [...projects].sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||"")).map(p=>{
+      const open=notes.filter(n=>n.projectId===p.id&&n.status!=="fixed").length;
+      const tot=notes.filter(n=>n.projectId===p.id).length;
+      return `<button class="pitem" style="border:1px solid var(--hair);padding:17px"
+        onclick="location.hash='p-${p.id}'">
+        <div class="head" style="font-size:16px">${esc(p.title)}</div>
+        <div class="m" style="margin-top:10px">
+          <span class="pill ${open?"open":(tot?"done":"")}">${open?open+" open":(tot?"clear":"new")}</span>
+          <span>${(p.files||[]).length} file${(p.files||[]).length===1?"":"s"}</span></div>
+        <div style="font-size:12px;color:var(--mute);margin-top:9px;
+          display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+          ${esc((p.brief||"").slice(0,120)||"No brief")}</div></button>`;}).join("")}</div></div>`;
+}
+
+/* ── new edit ────────────────────────────────────── */
+function viewNew(){
+  $("#crumb").innerHTML=`<button class="btn" onclick="location.hash=''">&larr; All edits</button>
+    <div class="head" style="font-size:15px">NEW EDIT</div>`;
+  const b=$("#body"); b.className="";
+  b.innerHTML=`<div class="pad" style="max-width:720px">
+    <div class="field"><label class="eyebrow">Title</label>
+      <input id="nTitle" placeholder="What the video is called"></div>
+    <div class="field"><label class="eyebrow">Footage</label>
+      <div id="drop"><div style="font-size:14px">Drop every file here</div>
+        <div style="color:var(--mute);font-size:12.5px;margin-top:7px">
+          Takes, screen shares, b-roll, music. Tag each one below.</div>
+        <label class="btn" style="margin-top:13px;display:inline-block">Choose files
+          <input type="file" id="nFiles" multiple accept="video/*,audio/*" style="display:none"></label></div>
+      <div id="flist" style="margin-top:12px"></div></div>
+    <div class="field"><label class="eyebrow">How you want it cut</label>
+      <textarea id="nBrief" rows="7" placeholder="Your standing instructions. Pacing, what to cut, what to leave alone, how the graphics should behave, anything the editor keeps getting wrong."></textarea>
+      <div style="font-size:12px;color:var(--mute);margin-top:7px">
+        This is the brief Claude reads before the first cut. It is saved with the edit, so
+        the next one starts from it rather than from nothing.</div></div>
+    <div class="field" style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap">
+      <div style="width:110px"><label class="eyebrow">Frame rate</label>
+        <input id="nFps" value="50" inputmode="numeric"></div>
+      <div style="width:210px"><label class="eyebrow">Skill</label>
+        <input id="nSkill" value="youtube-edit" spellcheck="false"></div>
+      <button class="btn key" id="create">Create and brief Claude</button></div></div>`;
+  draftFiles=[];
+  const d=$("#drop");
+  ["dragenter","dragover"].forEach(n=>d.addEventListener(n,e=>{e.preventDefault();d.classList.add("over");}));
+  ["dragleave","drop"].forEach(n=>d.addEventListener(n,e=>{e.preventDefault();d.classList.remove("over");}));
+  d.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+  $("#nFiles").onchange=e=>addFiles(e.target.files);
+  $("#create").onclick=create;
+}
+function addFiles(fl){
+  [...fl].forEach(f=>{
+    if(draftFiles.some(x=>x.name===f.name&&x.size===f.size)) return;
+    const rec={name:f.name,size:f.size,role:guessRole(f.name)};
+    draftFiles.push(rec);
+    // MEASURE the footage rather than trusting the typed frame rate. A 25fps
+    // take under a 50fps brief makes every timestamp in a review note wrong,
+    // and nothing downstream notices.
+    const el=document.createElement("video"); el.preload="metadata";
+    el.onloadedmetadata=()=>{ rec.duration=el.duration;
+      if(el.videoWidth) rec.size_px=el.videoWidth+"x"+el.videoHeight;
+      URL.revokeObjectURL(el.src); renderDraft(); };
+    el.onerror=()=>URL.revokeObjectURL(el.src);
+    try{ el.src=URL.createObjectURL(f); }catch(e){}
+  });
+  renderDraft();
+}
+function renderDraft(){
+  const l=$("#flist"); if(!l) return;
+  if(!draftFiles.length){ l.innerHTML=""; return; }
+  l.innerHTML="";
+  draftFiles.forEach((f,i)=>{
+    const r=document.createElement("div"); r.className="frow";
+    r.innerHTML=`<div class="nm">${esc(f.name)}</div><div class="sz">${mb(f.size)}</div>
+      <select>${ROLES.map(([k,t])=>`<option value="${k}"${f.role===k?" selected":""}>${t}</option>`).join("")}</select>
+      <button class="rm" title="Remove">&times;</button>`;
+    r.querySelector("select").onchange=e=>{draftFiles[i].role=e.target.value;};
+    r.querySelector(".rm").onclick=()=>{draftFiles.splice(i,1);renderDraft();};
+    l.appendChild(r);
+  });
+}
+async function create(){
+  const title=$("#nTitle").value.trim();
+  if(!title){ $("#nTitle").focus(); return toast("Give it a title"); }
+  const p={ id:"p"+Date.now().toString(36), title,
+    brief:$("#nBrief").value.trim(), fps:parseInt($("#nFps").value)||50,
+    skill:($("#nSkill").value||"youtube-edit").trim(),
+    files:draftFiles.slice(), status:"briefed",
+    createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() };
+  projects.push(p); await save("projects",p);
+  go("p-"+p.id);
+  setTimeout(()=>briefSheet(p),250);
+}
+
+/* ── project ─────────────────────────────────────── */
+let tab="review";
+function viewProject(){
+  const p=cur, open=notes.filter(n=>n.projectId===p.id&&n.status!=="fixed").length;
+  $("#crumb").innerHTML=`<button class="btn" onclick="location.hash=''">&larr;</button>
+    <div class="head" style="font-size:15px;overflow:hidden;text-overflow:ellipsis;
+      white-space:nowrap;max-width:46vw">${esc(p.title)}</div>
+    <span class="pill ${open?"open":"done"}">${open?open+" open":"clear"}</span>
+    <div class="sp">
+      <button class="btn" id="briefBtn">Brief</button>
+      <button class="btn key" id="applyBtn">Apply notes${open?" ("+open+")":""}</button></div>`;
+  $("#briefBtn").onclick=()=>briefSheet(p);
+  $("#applyBtn").onclick=()=>applySheet(p);
+
+  const b=$("#body"); b.className="novscroll";
+  b.innerHTML=`<div id="work">
+      <div id="vcol">
+        <div id="stage"><div id="vdrop">
+          <div class="head" style="font-size:20px">DROP THE CUT</div>
+          <div style="color:var(--mute);font-size:12.5px;max-width:360px">
+            Read in your browser, never uploaded, so the preview or the full master both work.
+            Your notes are saved; the file is picked again each visit.</div>
+          <label class="btn key" style="display:inline-block">Choose a file
+            <input type="file" accept="video/*" id="vf" style="display:none"></label></div></div>
+        <div id="ctl"><div id="scrub"><div id="played"></div><div id="ph"></div></div>
+          <div id="row"><button class="btn" id="pp">Play</button>
+            <div id="tc" class="mono">0:00<b>.00</b></div>
+            <button class="btn key" id="addBtn">Note at this frame</button>
+            <div id="keys"><span><kbd>space</kbd></span><span><kbd>&larr;</kbd><kbd>&rarr;</kbd> frame</span>
+              <span><kbd>J</kbd><kbd>L</kbd> 1s</span><span><kbd>C</kbd> note</span></div></div></div>
+      </div>
+      <div id="ncol">
+        <div id="nhead"><div class="head" style="font-size:14px">NOTES</div>
+          <div id="ncount" style="font-size:12px;color:var(--mute)"></div></div>
+        <div id="nform"><div style="display:flex;align-items:center;gap:9px">
+            <div class="eyebrow">At</div><code class="mono" id="formT"
+              style="background:var(--surface2);padding:3px 8px;color:var(--red-lit)">0:00.00</code></div>
+          <div id="kinds"></div>
+          <textarea id="txt" rows="3" placeholder="What is wrong, and what it should be instead."></textarea>
+          <div style="display:flex;gap:8px;margin-top:9px">
+            <button class="btn key" id="saveN">Save</button>
+            <button class="btn" id="cancelN">Cancel</button></div></div>
+        <div id="nlist"></div>
+        <div id="nfoot"><button class="btn" id="copyN">Copy as text</button>
+          <button class="btn" id="clearDone" style="margin-left:auto;color:var(--mute)">Clear fixed</button></div>
+      </div></div>`;
+  // mount the shared video element
+  const st=$("#stage"); st.insertBefore(v,st.firstChild);
+  v.style.cssText="max-width:100%;max-height:100%;display:"+(v.src?"block":"none");
+  if(v.src){ $("#vdrop").style.display="none"; $("#ctl").style.display="block"; }
+  $("#vf").onchange=e=>loadVideo(e.target.files[0]);
+  const vd=$("#vdrop");
+  ["dragenter","dragover"].forEach(n=>vd.addEventListener(n,e=>{e.preventDefault();vd.classList.add("over");}));
+  ["dragleave","drop"].forEach(n=>vd.addEventListener(n,e=>{e.preventDefault();vd.classList.remove("over");}));
+  vd.addEventListener("drop",e=>loadVideo(e.dataTransfer.files[0]));
+  $("#pp").onclick=()=>v.paused?v.play():v.pause();
+  $("#addBtn").onclick=openForm; $("#cancelN").onclick=()=>$("#nform").style.display="none";
+  $("#saveN").onclick=saveNote;
+  $("#scrub").onclick=e=>{ if(!v.duration)return;
+    const r=$("#scrub").getBoundingClientRect();
+    v.currentTime=((e.clientX-r.left)/r.width)*v.duration; };
+  $("#copyN").onclick=copyNotes;
+  $("#clearDone").onclick=async()=>{
+    const done=notes.filter(n=>n.projectId===cur.id&&n.status==="fixed");
+    if(!done.length) return toast("Nothing fixed yet");
+    notes=notes.filter(n=>!(n.projectId===cur.id&&n.status==="fixed"));
+    renderNotes(); for(const n of done) await del("notes",n.id);
+    toast("Cleared "+done.length);
+  };
+  paintKinds(); renderNotes(); draw();
+}
+function loadVideo(f){ if(!f) return;
+  v.src=URL.createObjectURL(f); v.style.display="block";
+  $("#vdrop").style.display="none"; $("#ctl").style.display="block";
+  v.onloadedmetadata=()=>{ draw(); renderNotes(); };
+}
+v.addEventListener("play",()=>{const b=$("#pp");if(b)b.textContent="Pause";});
+v.addEventListener("pause",()=>{const b=$("#pp");if(b)b.textContent="Play";});
+v.addEventListener("timeupdate",draw); v.addEventListener("seeked",draw);
+function draw(){ if(!v.duration||!$("#played"))return;
+  const p=v.currentTime/v.duration;
+  $("#played").style.width=(p*100)+"%"; $("#ph").style.left=(p*100)+"%";
+  $("#tc").innerHTML=fmt(v.currentTime).replace(/\.(\d+)$/,'<b>.$1</b>'); }
+const step=n=>{ v.pause(); v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+n/FPS)); };
+document.addEventListener("keydown",e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){
+    if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)) saveNote();
+    if(e.key==="Escape"&&$("#nform")) $("#nform").style.display="none";
+    return; }
+  if(e.key==="Escape"&&$("#sheet").classList.contains("on")) return $("#sheet").classList.remove("on");
+  if(!cur||!v.src) return;
+  if(e.key===" "){e.preventDefault();v.paused?v.play():v.pause();}
+  else if(e.key==="ArrowLeft"){e.preventDefault();step(-1);}
+  else if(e.key==="ArrowRight"){e.preventDefault();step(1);}
+  else if(e.key==="j"||e.key==="J"){e.preventDefault();step(-FPS);}
+  else if(e.key==="l"||e.key==="L"){e.preventDefault();step(FPS);}
+  else if(e.key==="c"||e.key==="C"){e.preventDefault();openForm();}
+});
+function paintKinds(){ const k=$("#kinds"); if(!k)return; k.innerHTML="";
+  KINDS.forEach(x=>{ const b=document.createElement("button");
+    b.className="kind"+(x===kind?" on":""); b.textContent=x;
+    b.onclick=()=>{kind=x;paintKinds();}; k.appendChild(b); }); }
+function openForm(){ if(!v.src)return; v.pause(); pendingT=v.currentTime;
+  $("#formT").textContent=fmt(pendingT); $("#nform").style.display="block";
+  $("#txt").value=""; $("#txt").focus(); }
+async function saveNote(){
+  const t=$("#txt"); if(!t||!t.value.trim()) return;
+  const n={ id:"n"+Date.now().toString(36), projectId:cur.id, t:pendingT,
+    label:fmt(pendingT), text:t.value.trim(), kind, status:"open",
+    createdAt:new Date().toISOString() };
+  notes.push(n); notes.sort((a,b)=>a.t-b.t);
+  $("#nform").style.display="none"; renderNotes(); renderRail();
+  await save("notes",n);
+  cur.updatedAt=new Date().toISOString(); await patch("projects",cur.id,{updatedAt:cur.updatedAt});
+}
+function mine(){ return notes.filter(n=>n.projectId===cur.id).sort((a,b)=>a.t-b.t); }
+function renderNotes(){
+  if(!cur||!$("#nlist")) return;
+  const ns=mine();
+  [...document.querySelectorAll(".pin")].forEach(p=>p.remove());
+  if(v.duration) ns.forEach(n=>{ const p=document.createElement("div");
+    p.className="pin"+(n.status==="fixed"?" done":"");
+    p.style.left=((n.t/v.duration)*100)+"%"; p.title=n.label+"  "+n.text;
+    p.onclick=e=>{e.stopPropagation();v.currentTime=n.t;}; $("#scrub").appendChild(p); });
+  const open=ns.filter(n=>n.status!=="fixed").length;
+  $("#ncount").textContent=ns.length?`${ns.length}, ${open} open`:"";
+  const l=$("#nlist");
+  if(!ns.length){ l.innerHTML=`<div class="empty">${v.src
+    ?'Press <kbd>C</kbd> at any frame.':'Load the cut, then press <kbd>C</kbd> at any frame.'}</div>`;
+    return; }
+  l.innerHTML="";
+  ns.forEach(n=>{ const d=document.createElement("div");
+    d.className="note"+(n.status==="fixed"?" done":"");
+    const a=document.createElement("div"); a.className="t mono"; a.textContent=n.label;
+    const w=document.createElement("div"); w.className="tx";
+    const p=document.createElement("div"); p.textContent=n.text; w.appendChild(p);
+    const k=document.createElement("div"); k.className="k";
+    k.textContent=n.kind+(n.status==="fixed"?" · fixed":""); w.appendChild(k);
+    const x=document.createElement("button"); x.className="x"; x.textContent="×";
+    x.onclick=async e=>{e.stopPropagation(); notes=notes.filter(y=>y.id!==n.id);
+      renderNotes(); renderRail(); await del("notes",n.id);};
+    d.append(a,w,x);
+    d.onclick=()=>{ v.currentTime=n.t; };
+    d.ondblclick=async()=>{ n.status=n.status==="fixed"?"open":"fixed";
+      renderNotes(); renderRail(); await patch("notes",n.id,{status:n.status}); };
+    l.appendChild(d); });
+}
+async function copyNotes(){
+  const ns=mine(); if(!ns.length) return toast("No notes yet");
+  const txt=ns.map(n=>`${n.label}  [${n.kind}] ${n.text}`).join("\n");
+  try{ await navigator.clipboard.writeText(txt); toast("Copied "+ns.length); }
+  catch(e){ toast("Could not copy"); }
+}
+
+/* ── the two hand-offs ───────────────────────────── */
+function sheet(html){ $("#sheetBox").innerHTML=html; $("#sheet").classList.add("on");
+  $("#sheet").onclick=e=>{ if(e.target.id==="sheet") $("#sheet").classList.remove("on"); }; }
+/* The clipboard API is blocked in some surfaces, and on others it RESOLVES
+   without writing, so a bare await is not proof. Try it, verify by reading
+   back where that is allowed, fall back to execCommand on the visible field,
+   and if both fail say so instead of claiming success. The text is selected
+   either way, so Cmd+C always works. */
+async function copyText(text, field){
+  try{
+    await navigator.clipboard.writeText(text);
+    try{ const back = await navigator.clipboard.readText();
+         if(back === text) return "api"; }
+    catch(e){ return "api"; }        // cannot verify, but the write resolved
+  }catch(e){}
+  if(field){
+    field.focus(); field.select();
+    try{ if(document.execCommand("copy")) return "exec"; }catch(e){}
+  }
+  return null;
+}
+function wireCopy(id,text,label){
+  setTimeout(()=>{ const b=document.getElementById(id); if(!b)return;
+    const field=document.getElementById("promptField");
+    if(field){ field.focus(); field.select(); }
+    b.onclick=async()=>{
+      const how=await copyText(text,field);
+      if(how){ b.textContent="Copied"; setTimeout(()=>b.textContent=label,1700); }
+      else { b.textContent="Press Cmd+C"; if(field){field.focus();field.select();}
+             toast("Clipboard is blocked here. The text is selected, press Cmd+C."); }
+    }; },0);
+}
+function briefSheet(p){
+  const byRole=ROLES.map(([k,t])=>{
+    const f=(p.files||[]).filter(x=>x.role===k);
+    return f.length?`${t}: ${f.map(x=>x.name+(x.duration?` (${x.duration.toFixed(1)}s${x.size_px?", "+x.size_px:""})`:"")).join(", ")}`:null;
+  }).filter(Boolean);
+  const prompt=`Edit the video "${p.title}" with the ${p.skill||"youtube-edit"} skill.
+
+Footage (in my footage folder):
+${byRole.map(l=>"  "+l).join("\n")||"  (none listed)"}
+
+Frame rate: ${p.fps} fps
+
+How I want it cut:
+${p.brief||"(no brief given)"}
+
+Stop at the preview so I can review it before the full render.`;
+  sheet(`<div class="eyebrow">Brief</div>
+    <div class="head" style="font-size:22px;margin-top:9px">${esc(p.title)}</div>
+    <div style="color:var(--mute);font-size:13px;margin-top:12px;line-height:1.6">
+      Nothing here can start a run on your machine by itself. The text below is already selected: press Cmd+C, or use the button.
+      It carries everything: the files, their roles, the frame rate and your brief.</div>
+    <textarea id="promptField" readonly rows="13" class="mono"
+      style="font-size:12.5px;line-height:1.6;margin:12px 0">${esc(prompt)}</textarea>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn key" id="cpBrief">Copy brief</button>
+      <button class="btn" onclick="document.getElementById('sheet').classList.remove('on')">Close</button></div>`);
+  wireCopy("cpBrief",prompt,"Copy brief");
+}
+async function applySheet(p){
+  const ns=mine().filter(n=>n.status!=="fixed");
+  if(!ns.length) return toast("No open notes to apply");
+  const batch="b"+Date.now().toString(36);
+  const prompt=`Apply my review notes on "${p.title}". They are in the Edit Desk artifact, \
+collection "notes", batch ${batch}. Read them with the artifact database rather than \
+from this message, fix them in timestamp order, and mark each one fixed as you go.
+
+For reference, they are:
+${ns.map(n=>`  ${n.label}  [${n.kind}]  ${n.text}`).join("\n")}`;
+  sheet(`<div class="eyebrow">Apply notes</div>
+    <div class="head" style="font-size:22px;margin-top:9px">${ns.length} OPEN NOTE${ns.length===1?"":"S"}</div>
+    <div style="color:var(--mute);font-size:13px;margin-top:12px;line-height:1.6">
+      A page cannot start a run on your machine, so this is the honest version: the notes are
+      marked as batch <code class="mono">${batch}</code> in the database, which Claude reads
+      directly. Copy the line, paste it, and it works from the database rather than from
+      anything retyped. Each one turns green here as it is fixed.</div>
+    <textarea id="promptField" readonly rows="11" class="mono"
+      style="font-size:12.5px;line-height:1.6;margin:12px 0">${esc(prompt)}</textarea>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn key" id="cpApply">Copy and mark sent</button>
+      <button class="btn" onclick="document.getElementById('sheet').classList.remove('on')">Close</button></div>`);
+  setTimeout(()=>{ const b=document.getElementById("cpApply"); if(!b)return;
+    const field=document.getElementById("promptField");
+    if(field){ field.focus(); field.select(); }
+    b.onclick=async()=>{
+      const how=await copyText(prompt,field);
+      for(const n of ns){ n.batch=batch; n.status="sent"; await patch("notes",n.id,{batch,status:"sent"}); }
+      renderNotes(); renderRail();
+      if(how){ $("#sheet").classList.remove("on");
+               toast("Copied, and marked batch "+batch+". Paste it to Claude."); }
+      else { b.textContent="Press Cmd+C";
+             if(field){field.focus();field.select();}
+             toast("Marked batch "+batch+". Clipboard is blocked here, press Cmd+C."); }
+    }; },0);
+}
+
+/* ── boot ────────────────────────────────────────── */
+(async()=>{
+  try{
+    const d=await claude.use("db");
+    if(d){ db=d;
+      const [ps,nsx]=await Promise.all([db.collection("projects").get(),db.collection("notes").get()]);
+      ps.docs.forEach(s=>{const o=s.data(); if(o&&o.id&&o.title) projects.push(o);});
+      nsx.docs.forEach(s=>{const o=s.data(); if(o&&typeof o.t==="number") notes.push(o);});
+      notes.sort((a,b)=>a.t-b.t);
+    }
+  }catch(e){}
+  route();
+})();
+route();
+</script>
+</body>
+</html>

@@ -35,6 +35,32 @@ Write the answers in, change `STATUS: PLACEHOLDER` to `STATUS: CONFIGURED`,
 and the gate opens. A user who wants to skip it can set the status themselves
 and live with the defaults.
 
+## Offer the review desk
+
+`review-app/index.html` is a one-page workspace for running edits: the user
+names one, drops in the footage, writes the brief, then watches the cut and
+pins notes to exact frames. `review-app/README.md` says how to publish it as
+an artifact on their account and how to restyle it to their brand first.
+
+Offer it once, when a review is about to start, and never twice. Typed notes
+work fine and some people prefer them.
+
+It is worth offering because of what it fixes, which is not convenience:
+
+- **A note pinned to a frame cannot drift.** "About two minutes in, the caption
+  thing" costs a round of guessing. `2:14.30 [caption]` does not.
+- **The notes come back as data.** They are read from the artifact's database
+  rather than retyped out of a message, so nothing is transcribed and nothing
+  is lost between the review and the fix.
+- **Marking each one fixed is visible.** Set `status` to `fixed` as you work
+  and the entries turn green in their list, so progress is legible without
+  anyone asking for it.
+
+Two things to say plainly when you offer it, because both will otherwise be
+discovered at a bad moment. It cannot start a run: every button assembles a
+prompt for a human to paste. And it does not store the video, only the notes,
+so the file is picked again each visit.
+
 ## Every correction goes in learnings.md
 
 When the user corrects something, write the rule into `learnings.md` as a dated
@@ -247,6 +273,29 @@ Then:
    bubble keeps the presenter's face) or make it an add-on, and do not crop the artefact to
    make it fit - cropping away the text is cropping away the evidence. See
    "Add-on, not full frame, for a short explainer", which is the same rule.
+
+   **AND MEASURE THE FRAMING BEFORE YOU PLAN A SINGLE MARK.** The rule above
+   assumes there is somewhere for the artefact to go. On a tight close-up there
+   is not, and that is not rare: measured on one hook, the speaker's head spanned
+   x 700-1250 of 1920 with an instrument on one side and a second person on the
+   other, so every "beside the speaker" position was over either the face or the room.
+   Placing marks there anyway is how a graphic ends up covering the thing it was
+   meant to support.
+
+   So before choosing any position, measure where the speaker actually is on a
+   frame from the beat in question, not from the plan and not from a different
+   shot. Then pick:
+
+   - **Room beside the speaker.** Place the add-on there. This is the normal case.
+   - **No room.** The CAMERA MAKES THE ROOM: ease the picture down to about half
+     width, anchor it to one corner, and let the marks arrive in the space that
+     opens, over the house ground. One presenter put it as: *"have my camera
+     move a bit to the left with this picture coming in from the right."*
+   - **Several marks and a tight frame.** Same move, then grid them in the freed
+     space rather than scattering them round the edges.
+
+   One camera move, eased, holding until the beat ends. Do not resize per mark:
+   a frame that breathes in and out reads as a mistake rather than as emphasis.
 
    **AND THEIR OWN BACK CATALOGUE IS AN ARTEFACT TOO.** The rule below gets
    applied to other people's work and forgotten for the presenter's: two cross-promo beats

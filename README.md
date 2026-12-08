@@ -85,6 +85,16 @@ with neutral defaults, and the skill refuses to edit until you have replaced
 it. `brand/SETUP.md` is the two-minute interview that fills it in from your
 site and a couple of reference videos.
 
+## The review desk
+
+`review-app/` holds a one-page workspace you can publish as an artifact: start
+an edit by dropping in the takes and writing a brief, then watch the cut and
+press `C` to pin a note to the exact frame. Notes come back to the skill as
+data rather than as retyped timestamps, and each turns green as it is fixed.
+
+It is optional, and it cannot start a run: the buttons assemble a prompt for
+you to paste. See [review-app/README.md](review-app/README.md).
+
 ## Learnings
 
 `learnings.md` starts empty. Every time you correct the skill, it writes the
@@ -100,6 +110,9 @@ brand/
   brand-guidelines.md     colours, type, captions, motion  (placeholder)
   SETUP.md                the first-run interview
 learnings.md              your corrections, dated  (starts empty)
+review-app/
+  index.html              the review desk, publish it as an artifact
+  README.md               how to publish it and run the loop
 references/
   lessons.md              the long-form reasoning behind the rules
   pipeline.md             data formats passed between stages
