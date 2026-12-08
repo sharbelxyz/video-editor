@@ -7,7 +7,7 @@ roadmap and the hook shots.
 
 ## Setting it up for a new video
 
-    cp -R ~/.claude/skills/youtube-edit/tools/remotion "$EDIT_ROOT/remotion"
+    cp -R ~/.claude/skills/video-editor/tools/remotion "$EDIT_ROOT/remotion"
     cd "$EDIT_ROOT/remotion" && npm i && npm i -D typescript@^5.9
     cp src/Root.template.tsx src/Root.tsx      # then edit the composition list
 

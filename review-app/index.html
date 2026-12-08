@@ -298,7 +298,7 @@ function viewNew(){
       <div style="width:110px"><label class="eyebrow">Frame rate</label>
         <input id="nFps" value="50" inputmode="numeric"></div>
       <div style="width:210px"><label class="eyebrow">Skill</label>
-        <input id="nSkill" value="youtube-edit" spellcheck="false"></div>
+        <input id="nSkill" value="video-editor" spellcheck="false"></div>
       <button class="btn key" id="create">Create and brief Claude</button></div></div>`;
   draftFiles=[];
   const d=$("#drop");
@@ -344,7 +344,7 @@ async function create(){
   if(!title){ $("#nTitle").focus(); return toast("Give it a title"); }
   const p={ id:"p"+Date.now().toString(36), title,
     brief:$("#nBrief").value.trim(), fps:parseInt($("#nFps").value)||50,
-    skill:($("#nSkill").value||"youtube-edit").trim(),
+    skill:($("#nSkill").value||"video-editor").trim(),
     files:draftFiles.slice(), status:"briefed",
     createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() };
   projects.push(p); await save("projects",p);
@@ -737,7 +737,7 @@ function briefSheet(p){
     const f=(p.files||[]).filter(x=>x.role===k);
     return f.length?`${t}: ${f.map(x=>x.name+(x.duration?` (${x.duration.toFixed(1)}s${x.size_px?", "+x.size_px:""})`:"")).join(", ")}`:null;
   }).filter(Boolean);
-  const prompt=`Edit the video "${p.title}" with the ${p.skill||"youtube-edit"} skill.
+  const prompt=`Edit the video "${p.title}" with the ${p.skill||"video-editor"} skill.
 
 Footage (in my footage folder):
 ${byRole.map(l=>"  "+l).join("\n")||"  (none listed)"}
